@@ -19,6 +19,7 @@
       --muted: #6B7280;
       --border: #E5E2DC;
       --accent: #2563EB;
+      --gold: #F59E0B;
       --radius: 18px;
       --safe-top: env(safe-area-inset-top, 0px);
       --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -48,7 +49,7 @@
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left));
+      padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(12px + var(--safe-left));
       gap: 10px;
       max-width: 960px;
       margin: 0 auto;
@@ -62,7 +63,14 @@
       flex-shrink: 0;
     }
 
+    .mode-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .mode-tabs {
+      flex: 1;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       background: var(--surface-soft);
@@ -89,12 +97,33 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
     }
 
+    /* 三模式常驻齿轮开关（默认收起全部工具栏） */
+    .gear-btn {
+      display: inline-flex;
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      font-size: 18px;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .gear-btn.active { background: #EFF6FF; border-color: #93C5FD; }
+
     .toolbar {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
       gap: 6px;
     }
+
+    .toolbar.hidden { display: none; }
 
     .stepper {
       display: inline-flex;
@@ -120,9 +149,7 @@
       place-items: center;
     }
 
-    .stepper button:active {
-      transform: scale(0.92);
-    }
+    .stepper button:active { transform: scale(0.92); }
 
     .stepper span {
       font-size: 13px;
@@ -146,6 +173,8 @@
       align-items: center;
       gap: 4px;
     }
+
+    .pill-btn.hidden { display: none; }
 
     .pill-btn.active {
       background: #EFF6FF;
@@ -184,23 +213,9 @@
       font-size: 12px;
     }
 
-    .slider-row label {
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .slider-row input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-      margin: 0;
-    }
-
-    .slider-row .val {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-      color: var(--muted);
-      font-weight: 700;
-    }
+    .slider-row label { font-weight: 600; color: var(--text); }
+    .slider-row input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
+    .slider-row .val { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 700; }
 
     .monitor-bar {
       display: flex;
@@ -243,43 +258,126 @@
       cursor: pointer;
     }
 
-    /* 盲听猜色控制栏 */
-    .quiz-bar {
+    /* QQ 式 5 进制进阶勋章条（5⭐→1🌙，5🌙→1☀️，5☀️→1👑） */
+    .streak-bar {
       display: none;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      flex-shrink: 0;
-    }
-
-    .quiz-bar.visible { display: grid; }
-
-    .quiz-btn {
-      border: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 13px 12px;
-      font-size: 15px;
+      padding: 8px 12px;
+      flex-shrink: 0;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .streak-bar.visible { display: flex; }
+
+    /* 答错扣星时的轻晃动画 */
+    .streak-bar.shake {
+      animation: barShake 0.4s ease-in-out;
+      border-color: #FCA5A5;
+    }
+
+    @keyframes barShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .medal-track {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      min-height: 24px;
+    }
+
+    .medals-group {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .medal-icon {
+      font-size: 19px;
+      line-height: 1;
+      display: inline-block;
+    }
+
+    .medal-icon.pop {
+      animation: medalPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes medalPop {
+      0% { transform: scale(0.3) rotate(-18deg); opacity: 0; }
+      60% { transform: scale(1.45) rotate(8deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .star-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+      margin: 0 3px;
+    }
+
+    .star-slots {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .star-slot {
+      font-size: 16px;
+      line-height: 1;
+      opacity: 0.20;
+      filter: grayscale(1);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s, filter 0.2s;
+    }
+
+    .star-slot.lit {
+      opacity: 1;
+      filter: grayscale(0);
+      transform: scale(1.1);
+    }
+
+    .star-slot.pop {
+      animation: starPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes starPop {
+      0% { transform: scale(0.6); }
+      55% { transform: scale(1.45); }
+      100% { transform: scale(1.1); }
+    }
+
+    .streak-badge {
+      font-size: 13px;
       font-weight: 800;
-      cursor: pointer;
-      transition: transform 0.1s, opacity 0.15s, background 0.15s;
+      color: #B45309;
+      background: #FEF3C7;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+      transition: background 0.2s, color 0.2s, transform 0.2s;
     }
 
-    .quiz-btn:active:not(:disabled) { transform: scale(0.97); }
-
-    .btn-replay {
-      background: #EFF6FF;
-      color: #1D4ED8;
-      border: 1px solid #BFDBFE;
+    .streak-badge.zero {
+      color: var(--muted);
+      background: var(--surface-soft);
     }
 
-    .btn-next {
-      background: #2563EB;
-      color: #FFFFFF;
-    }
-
-    .btn-next:disabled {
-      background: #E5E7EB;
-      color: #9CA3AF;
-      cursor: not-allowed;
+    /* 扣星时右侧徽章短暂泛红提示 */
+    .streak-badge.penalty {
+      background: #FEE2E2;
+      color: #DC2626;
+      transform: scale(1.08);
     }
 
     /* 顶部动态和弦分解面板 */
@@ -297,30 +395,10 @@
 
     .breakdown-panel.visible { display: flex; }
 
-    .bd-header {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .bd-dot {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      flex-shrink: 0;
-      border: 2px solid rgba(0,0,0,0.08);
-    }
-
-    .bd-title {
-      font-size: 16px;
-      font-weight: 800;
-    }
-
-    .bd-actions {
-      margin-left: auto;
-      display: flex;
-      gap: 6px;
-    }
+    .bd-header { display: flex; align-items: center; gap: 8px; }
+    .bd-dot { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; border: 2px solid rgba(0,0,0,0.08); }
+    .bd-title { font-size: 16px; font-weight: 800; }
+    .bd-actions { margin-left: auto; display: flex; gap: 6px; }
 
     .bd-action-btn {
       border: 1px solid var(--border);
@@ -333,17 +411,8 @@
       cursor: pointer;
     }
 
-    .bd-action-btn.primary {
-      background: #2563EB;
-      border-color: #2563EB;
-      color: #FFF;
-    }
-
-    .bd-notes {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
+    .bd-action-btn.primary { background: #2563EB; border-color: #2563EB; color: #FFF; }
+    .bd-notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
     .bd-note-btn {
       position: relative;
@@ -357,24 +426,29 @@
       overflow: hidden;
     }
 
-    .bd-note-btn:active, .bd-note-btn.lit {
-      transform: scale(0.96);
-    }
+    .bd-note-btn:active, .bd-note-btn.lit { transform: scale(0.96); }
 
     /* 主色块网格 */
     .chord-grid {
       flex: 1 1 auto;
       display: grid;
       gap: 10px;
-      min-height: 280px;
+      min-height: 250px;
       align-content: stretch;
+      transition: opacity 0.2s ease, filter 0.2s ease;
+    }
+
+    .chord-grid.locked {
+      opacity: 0.45;
+      filter: saturate(0.55);
+      pointer-events: none;
     }
 
     .chord-tile {
       position: relative;
       border: none;
       border-radius: var(--radius);
-      min-height: 92px;
+      min-height: 86px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -403,6 +477,56 @@
       font-weight: 700;
       opacity: 0.88;
       pointer-events: none;
+    }
+
+    /* 底部盲听猜色控制栏（物理隔离 + 大号舒适按钮） */
+    .quiz-bar {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      flex-shrink: 0;
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1.5px solid var(--border);
+    }
+
+    .quiz-bar.visible { display: grid; }
+
+    .quiz-btn {
+      border: none;
+      border-radius: 16px;
+      min-height: 58px;
+      padding: 16px 14px;
+      font-size: 17px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.15s, background 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .quiz-btn:active:not(:disabled) { transform: scale(0.97); }
+
+    .btn-replay {
+      background: #EFF6FF;
+      color: #1D4ED8;
+      border: 1.5px solid #BFDBFE;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+    }
+
+    .btn-next {
+      background: #2563EB;
+      color: #FFFFFF;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.22);
+    }
+
+    .btn-next:disabled {
+      background: #E5E7EB;
+      color: #9CA3AF;
+      box-shadow: none;
+      cursor: not-allowed;
     }
 
     /* 局部指尖光晕 & 力度徽章 */
@@ -464,47 +588,73 @@
       100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
     }
 
+    /* 全屏礼花与烟花画布 */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 65;
+    }
+
     /* 淡出反馈气泡 */
     .feedback-toast {
       position: fixed;
       left: 50%;
-      top: 46%;
+      top: 44%;
       transform: translate(-50%, -50%);
-      z-index: 70;
+      z-index: 75;
       pointer-events: none;
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       color: #111827;
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 900;
-      padding: 12px 26px;
+      padding: 12px 24px;
       border-radius: 999px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+      white-space: nowrap;
       opacity: 0;
-      transition: opacity 0.18s ease-out;
+      transition: opacity 0.18s ease-out, transform 0.22s ease-out;
     }
 
-    .feedback-toast.show {
-      opacity: 1;
+    .feedback-toast.celebrate-moon {
+      background: linear-gradient(135deg, #EEF2FF, #E0E7FF);
+      color: #3730A3;
+      border: 2px solid #818CF8;
+      font-size: 21px;
+      box-shadow: 0 12px 34px rgba(99, 102, 241, 0.28);
     }
 
-    .feedback-toast.fade-out {
-      opacity: 0;
-      transition: opacity 0.85s ease-out;
+    .feedback-toast.celebrate-sun {
+      background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+      color: #92400E;
+      border: 2px solid #F59E0B;
+      font-size: 22px;
+      box-shadow: 0 14px 40px rgba(245, 158, 11, 0.38);
     }
+
+    .feedback-toast.show { opacity: 1; }
+    .feedback-toast.fade-out { opacity: 0; transition: opacity 0.85s ease-out; }
   </style>
 </head>
 <body>
-  <div class="app">
+  <div id="app-root" class="app">
+    <!-- 顶部模式栏与全局常驻齿轮 -->
     <div class="top-bar">
-      <div class="mode-tabs" role="tablist">
-        <button class="mode-tab active" data-mode="free">自由认色</button>
-        <button class="mode-tab" data-mode="quiz">盲听猜色</button>
-        <button class="mode-tab" data-mode="breakdown">和弦分解</button>
+      <div class="mode-row">
+        <div class="mode-tabs" role="tablist">
+          <button class="mode-tab active" data-mode="free">自由认色</button>
+          <button class="mode-tab" data-mode="quiz">盲听猜色</button>
+          <button class="mode-tab" data-mode="breakdown">和弦分解</button>
+        </div>
+        <button id="btn-gear" class="gear-btn" aria-label="展开或收起设置">⚙️</button>
       </div>
 
-      <div class="toolbar">
+      <!-- 工具栏（默认收起） -->
+      <div id="toolbar" class="toolbar hidden">
         <div class="stepper">
           <button id="step-minus" aria-label="减少阶数">−</button>
           <span id="step-label">第 3 阶</span>
@@ -512,12 +662,14 @@
         </div>
 
         <button id="btn-notes" class="pill-btn">显示音名</button>
+        <button id="btn-autonext" class="pill-btn active hidden">自动下一题</button>
         <button id="btn-motion" class="pill-btn">📱 体感力度</button>
         <div class="spacer"></div>
         <button id="btn-settings" class="pill-btn">🎹 微差 <span id="top-dyn-label">mf</span></button>
       </div>
     </div>
 
+    <!-- 折叠触键微差面板 -->
     <div id="settings-panel" class="settings-panel">
       <div class="slider-row">
         <label for="sl-timing">落键微时差</label>
@@ -550,11 +702,13 @@
       </div>
     </div>
 
-    <div id="quiz-bar" class="quiz-bar">
-      <button id="btn-replay" class="quiz-btn btn-replay">🔊 重播题目</button>
-      <button id="btn-next" class="quiz-btn btn-next" disabled>下一题 →</button>
+    <!-- 盲听 QQ 式 5 进制进阶勋章条 -->
+    <div id="streak-bar" class="streak-bar">
+      <div id="medal-track" class="medal-track"></div>
+      <div id="streak-badge" class="streak-badge zero">⭐ 0</div>
     </div>
 
+    <!-- 和弦分解面板 -->
     <div id="breakdown-panel" class="breakdown-panel">
       <div class="bd-header">
         <span id="bd-dot" class="bd-dot"></span>
@@ -567,15 +721,24 @@
       <div id="bd-notes" class="bd-notes"></div>
     </div>
 
+    <!-- 主色块网格 -->
     <div id="chord-grid" class="chord-grid"></div>
+
+    <!-- 底部独立盲听控制区（物理隔离 + 大号舒适按钮） -->
+    <div id="quiz-bar" class="quiz-bar">
+      <button id="btn-replay" class="quiz-btn btn-replay">🔊 重播题目</button>
+      <button id="btn-next" class="quiz-btn btn-next" disabled>下一题 →</button>
+    </div>
   </div>
 
+  <!-- 视觉特效层 -->
   <div id="watercolor-layer" class="watercolor-layer"></div>
+  <canvas id="confetti-canvas"></canvas>
   <div id="feedback-toast" class="feedback-toast"></div>
 
   <script>
     // =========================================================
-    // 1. 生成 iOS 专属 180x180 桌面图标与内联 PWA Manifest
+    // 1. 生成 iOS 专属 180x180 米白底三原色琴键图标与内联 PWA Manifest
     // =========================================================
     (function initPWAIcon() {
       try {
@@ -583,11 +746,9 @@
         c.width = 180;
         c.height = 180;
         const ctx = c.getContext('2d');
-        // 温暖米白底色
         ctx.fillStyle = '#F8F6F0';
         ctx.fillRect(0, 0, 180, 180);
 
-        // 三原色琴键（红 / 黄 / 蓝）
         const keys = [
           { x: 26, color: '#E63946' },
           { x: 72, color: '#F4C430' },
@@ -596,15 +757,23 @@
         keys.forEach(k => {
           ctx.fillStyle = k.color;
           ctx.beginPath();
-          ctx.roundRect(k.x, 34, 36, 112, 12);
+          if (ctx.roundRect) {
+            ctx.roundRect(k.x, 34, 36, 112, 12);
+          } else {
+            ctx.rect(k.x, 34, 36, 112);
+          }
           ctx.fill();
         });
 
-        // 顶部柔和黑键点缀
         ctx.fillStyle = '#1E293B';
         ctx.beginPath();
-        ctx.roundRect(53, 34, 24, 58, 7);
-        ctx.roundRect(103, 34, 24, 58, 7);
+        if (ctx.roundRect) {
+          ctx.roundRect(53, 34, 24, 58, 7);
+          ctx.roundRect(103, 34, 24, 58, 7);
+        } else {
+          ctx.rect(53, 34, 24, 58);
+          ctx.rect(103, 34, 24, 58);
+        }
         ctx.fill();
 
         const pngUrl = c.toDataURL('image/png');
@@ -645,7 +814,7 @@
     ];
 
     // =========================================================
-    // 3. 5 项物理钢琴声学建模引擎 + 答错低沉双敲提示音
+    // 3. 5 项物理钢琴声学建模引擎 + 答错提示音 + 月亮/太阳/皇冠庆祝音效
     // =========================================================
     class PianoEngine {
       constructor() {
@@ -655,6 +824,7 @@
         this.wetGain = null;
         this.reverbNode = null;
         this.noiseBuffer = null;
+        this.longNoiseBuffer = null;
       }
 
       ensureContext() {
@@ -688,6 +858,7 @@
           this.masterGain.connect(this.ctx.destination);
 
           this.noiseBuffer = this.createNoiseBuffer(0.06);
+          this.longNoiseBuffer = this.createNoiseBuffer(0.4);
         }
         if (this.ctx.state === 'suspended') {
           this.ctx.resume();
@@ -721,88 +892,83 @@
       }
 
       playNote(midi, velocity = 0.7, delaySec = 0) {
-        this.ensureContext();
-        const now = this.ctx.currentTime + Math.max(0, delaySec);
-        const vel = Math.max(0.12, Math.min(1.0, velocity));
+        try {
+          this.ensureContext();
+          const now = this.ctx.currentTime + Math.max(0, delaySec);
+          const vel = Math.max(0.12, Math.min(1.0, velocity));
 
-        // 1. 十二平均律 A4 = 440Hz
-        const f0 = 440 * Math.pow(2, (midi - 69) / 12);
-        // 2. 钢弦非谐性系数 B（高音区略大）
-        const B = 0.00024 + Math.max(0, midi - 50) * 0.000014;
-        // 3. 频率差异化衰减（低音长，高音短）
-        const baseDecay = Math.max(1.25, 3.1 - Math.max(0, midi - 55) * 0.075);
+          const f0 = 440 * Math.pow(2, (midi - 69) / 12);
+          const B = 0.00024 + Math.max(0, midi - 50) * 0.000014;
+          const baseDecay = Math.max(1.25, 3.1 - Math.max(0, midi - 55) * 0.075);
 
-        // 动态明暗低通滤波：pp 360Hz ~ ff 7200Hz
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        const peakCutoff = 360 + Math.pow(vel, 1.85) * 6840;
-        const sustainCutoff = Math.max(280, peakCutoff * 0.34);
-        filter.frequency.setValueAtTime(peakCutoff, now);
-        filter.frequency.exponentialRampToValueAtTime(sustainCutoff, now + baseDecay * 0.65);
-        filter.Q.value = 0.9;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          const peakCutoff = 360 + Math.pow(vel, 1.85) * 6840;
+          const sustainCutoff = Math.max(280, peakCutoff * 0.34);
+          filter.frequency.setValueAtTime(peakCutoff, now);
+          filter.frequency.exponentialRampToValueAtTime(sustainCutoff, now + baseDecay * 0.65);
+          filter.Q.value = 0.9;
 
-        const noteGain = this.ctx.createGain();
-        // 指数音量曲线拉开 pp ~ ff 对比
-        const peakGain = 0.06 + Math.pow(vel, 2.0) * 0.50;
-        noteGain.gain.setValueAtTime(0.0001, now);
-        noteGain.gain.linearRampToValueAtTime(peakGain, now + 0.0045);
-        noteGain.gain.exponentialRampToValueAtTime(peakGain * 0.42, now + 0.22);
-        noteGain.gain.exponentialRampToValueAtTime(0.0001, now + baseDecay);
+          const noteGain = this.ctx.createGain();
+          const peakGain = 0.06 + Math.pow(vel, 2.0) * 0.50;
+          noteGain.gain.setValueAtTime(0.0001, now);
+          noteGain.gain.linearRampToValueAtTime(peakGain, now + 0.0045);
+          noteGain.gain.exponentialRampToValueAtTime(peakGain * 0.42, now + 0.22);
+          noteGain.gain.exponentialRampToValueAtTime(0.0001, now + baseDecay);
 
-        // 5 阶非谐性泛音
-        const harmonicWeights = [
-          1.0,
-          0.42 * (0.35 + 0.65 * vel),
-          0.22 * Math.pow(vel, 1.3),
-          0.11 * Math.pow(vel, 1.6),
-          0.055 * Math.pow(vel, 1.9)
-        ];
+          const harmonicWeights = [
+            1.0,
+            0.42 * (0.35 + 0.65 * vel),
+            0.22 * Math.pow(vel, 1.3),
+            0.11 * Math.pow(vel, 1.6),
+            0.055 * Math.pow(vel, 1.9)
+          ];
 
-        harmonicWeights.forEach((w, idx) => {
-          const n = idx + 1;
-          const osc = this.ctx.createOscillator();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(f0 * n * Math.sqrt(1 + B * n * n), now);
+          harmonicWeights.forEach((w, idx) => {
+            const n = idx + 1;
+            const osc = this.ctx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f0 * n * Math.sqrt(1 + B * n * n), now);
 
-          const hGain = this.ctx.createGain();
-          const hDecay = baseDecay / Math.pow(n, 0.72);
-          hGain.gain.setValueAtTime(w, now);
-          hGain.gain.exponentialRampToValueAtTime(0.0001, now + hDecay);
+            const hGain = this.ctx.createGain();
+            const hDecay = baseDecay / Math.pow(n, 0.72);
+            hGain.gain.setValueAtTime(w, now);
+            hGain.gain.exponentialRampToValueAtTime(0.0001, now + hDecay);
 
-          osc.connect(hGain);
-          hGain.connect(filter);
-          osc.start(now);
-          osc.stop(now + hDecay + 0.04);
-        });
+            osc.connect(hGain);
+            hGain.connect(filter);
+            osc.start(now);
+            osc.stop(now + hDecay + 0.04);
+          });
 
-        // 4. 羊毛毡琴槌敲击瞬态
-        const hammerSrc = this.ctx.createBufferSource();
-        hammerSrc.buffer = this.noiseBuffer;
-        const hammerBP = this.ctx.createBiquadFilter();
-        hammerBP.type = 'bandpass';
-        hammerBP.frequency.value = 700 + vel * 2100;
-        hammerBP.Q.value = 1.4;
+          const hammerSrc = this.ctx.createBufferSource();
+          hammerSrc.buffer = this.noiseBuffer;
+          const hammerBP = this.ctx.createBiquadFilter();
+          hammerBP.type = 'bandpass';
+          hammerBP.frequency.value = 700 + vel * 2100;
+          hammerBP.Q.value = 1.4;
 
-        const hammerGain = this.ctx.createGain();
-        const hPeak = Math.pow(vel, 1.7) * 0.22;
-        hammerGain.gain.setValueAtTime(Math.max(0.0001, hPeak), now);
-        hammerGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
+          const hammerGain = this.ctx.createGain();
+          const hPeak = Math.pow(vel, 1.7) * 0.22;
+          hammerGain.gain.setValueAtTime(Math.max(0.0001, hPeak), now);
+          hammerGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
 
-        hammerSrc.connect(hammerBP);
-        hammerBP.connect(hammerGain);
-        hammerGain.connect(noteGain);
-        hammerSrc.start(now);
-        hammerSrc.stop(now + 0.025);
+          hammerSrc.connect(hammerBP);
+          hammerBP.connect(hammerGain);
+          hammerGain.connect(noteGain);
+          hammerSrc.start(now);
+          hammerSrc.stop(now + 0.025);
 
-        filter.connect(noteGain);
-        noteGain.connect(this.dryGain);
-        noteGain.connect(this.wetGain);
+          filter.connect(noteGain);
+          noteGain.connect(this.dryGain);
+          noteGain.connect(this.wetGain);
+        } catch (e) {}
       }
 
       playChord(midiNotes, baseVelocity, touchXRatio, settings) {
         const count = midiNotes.length;
         const maxDelaySec = settings.microTimingMs / 1000;
-        const ml = settings.melodyLead / 100; // 0.0 ~ 1.0 (默认 0%)
+        const ml = settings.melodyLead / 100;
         const velVar = settings.velocityVariance / 100;
 
         let delays = [];
@@ -828,44 +994,260 @@
         }
       }
 
-      // 简短柔和、低沉无调性的双敲答错提示音（约 180ms，不干扰音高记忆）
+      // 答错提示音：柔和低沉无调性双敲（约 180ms）
       playErrorSound() {
-        this.ensureContext();
-        const now = this.ctx.currentTime;
-        [0, 0.095].forEach((offset, idx) => {
-          const t = now + offset;
-          const osc = this.ctx.createOscillator();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(idx === 0 ? 155 : 118, t);
-          osc.frequency.exponentialRampToValueAtTime(idx === 0 ? 96 : 74, t + 0.075);
+        try {
+          this.ensureContext();
+          const now = this.ctx.currentTime;
+          [0, 0.095].forEach((offset, idx) => {
+            const t = now + offset;
+            const osc = this.ctx.createOscillator();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(idx === 0 ? 155 : 118, t);
+            osc.frequency.exponentialRampToValueAtTime(idx === 0 ? 96 : 74, t + 0.075);
 
-          const lp = this.ctx.createBiquadFilter();
-          lp.type = 'lowpass';
-          lp.frequency.value = 340;
+            const lp = this.ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.value = 340;
+
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(0.24, t + 0.006);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.082);
+
+            osc.connect(lp);
+            lp.connect(g);
+            g.connect(this.masterGain);
+            osc.start(t);
+            osc.stop(t + 0.09);
+          });
+        } catch (e) {}
+      }
+
+      // 合成自然温暖的鼓掌声（完全无调性，不干扰绝对音感记忆）
+      playApplause(startTime, durationSec, clapCount, gainScale = 0.22) {
+        for (let i = 0; i < clapCount; i++) {
+          const progress = i / Math.max(1, clapCount - 1);
+          const envWeight = Math.sin(Math.min(1, progress * 1.15) * Math.PI * 0.85) * (1 - progress * 0.45) + 0.15;
+          const t = startTime + Math.random() * durationSec;
+
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = 950 + Math.random() * 1450;
+          bp.Q.value = 1.6 + Math.random() * 1.4;
+
+          const g = this.ctx.createGain();
+          const peak = gainScale * envWeight * (0.55 + Math.random() * 0.55);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(peak, t + 0.003);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.032 + Math.random() * 0.025);
+
+          src.connect(bp);
+          bp.connect(g);
+          g.connect(this.dryGain);
+          g.connect(this.wetGain);
+          src.start(t);
+          src.stop(t + 0.06);
+        }
+      }
+
+      // 礼花啵声 + 极高音区星尘闪耀（远离中音区训练频段）
+      playPopAndSparkle(startTime, sparkleCount, sparkleGain = 0.09) {
+        const popOsc = this.ctx.createOscillator();
+        popOsc.type = 'sine';
+        popOsc.frequency.setValueAtTime(220, startTime);
+        popOsc.frequency.exponentialRampToValueAtTime(680, startTime + 0.045);
+        const popGain = this.ctx.createGain();
+        popGain.gain.setValueAtTime(0.0001, startTime);
+        popGain.gain.linearRampToValueAtTime(0.22, startTime + 0.005);
+        popGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.075);
+        popOsc.connect(popGain);
+        popGain.connect(this.masterGain);
+        popOsc.start(startTime);
+        popOsc.stop(startTime + 0.085);
+
+        for (let i = 0; i < sparkleCount; i++) {
+          const t = startTime + 0.04 + i * 0.075 + Math.random() * 0.02;
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sine';
+          const freq = 2350 + i * 260 + Math.random() * 140;
+          osc.frequency.setValueAtTime(freq, t);
 
           const g = this.ctx.createGain();
           g.gain.setValueAtTime(0.0001, t);
-          g.gain.linearRampToValueAtTime(0.24, t + 0.006);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.082);
+          g.gain.linearRampToValueAtTime(sparkleGain, t + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
 
-          osc.connect(lp);
-          lp.connect(g);
-          g.connect(this.masterGain);
+          osc.connect(g);
+          g.connect(this.wetGain);
+          g.connect(this.dryGain);
           osc.start(t);
-          osc.stop(t + 0.09);
-        });
+          osc.stop(t + 0.35);
+        }
+      }
+
+      // 合成月亮（每 5 星）：清脆礼花啵声 + 星尘闪耀 + 1.2 秒欢快鼓掌
+      playCelebrationMoon() {
+        try {
+          this.ensureContext();
+          const now = this.ctx.currentTime;
+          this.playPopAndSparkle(now, 5, 0.085);
+          this.playApplause(now + 0.08, 1.15, 28, 0.20);
+        } catch (e) {}
+      }
+
+      // 合成太阳 / 皇冠（每 25 / 125 星）：烟花升空呼啸 + 双重礼花星光 + 2.0 秒热烈掌声
+      playCelebrationSun() {
+        try {
+          this.ensureContext();
+          const now = this.ctx.currentTime;
+
+          const whoosh = this.ctx.createBufferSource();
+          whoosh.buffer = this.longNoiseBuffer;
+          const wFilter = this.ctx.createBiquadFilter();
+          wFilter.type = 'bandpass';
+          wFilter.frequency.setValueAtTime(500, now);
+          wFilter.frequency.exponentialRampToValueAtTime(2600, now + 0.24);
+          wFilter.Q.value = 3.0;
+          const wGain = this.ctx.createGain();
+          wGain.gain.setValueAtTime(0.0001, now);
+          wGain.gain.linearRampToValueAtTime(0.14, now + 0.14);
+          wGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+          whoosh.connect(wFilter);
+          wFilter.connect(wGain);
+          wGain.connect(this.masterGain);
+          whoosh.start(now);
+          whoosh.stop(now + 0.28);
+
+          this.playPopAndSparkle(now + 0.22, 8, 0.095);
+          this.playPopAndSparkle(now + 0.62, 7, 0.085);
+          this.playApplause(now + 0.25, 1.95, 58, 0.24);
+        } catch (e) {}
       }
     }
 
     const piano = new PianoEngine();
 
     // =========================================================
-    // 4. 陀螺仪 + 加速度计体感敲击力度管理
+    // 4. 全屏礼花与烟花粒子动画（月亮 / 太阳与皇冠）
+    // =========================================================
+    const confettiEngine = (function () {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      let particles = [];
+      let rafId = null;
+
+      function resize() {
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = window.innerWidth * dpr;
+        canvas.height = window.innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      const MOON_COLORS = ['#6366F1', '#818CF8', '#A78BFA', '#38BDF8', '#FBBF24', '#FDE68A'];
+      const SUN_COLORS = ['#E63946', '#F4C430', '#2563EB', '#16A34A', '#F97316', '#EC4899', '#8B5CF6', '#F59E0B'];
+
+      function spawnBurst(cx, cy, count, palette, power = 1) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = (3 + Math.random() * 7.5) * power;
+          particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 3.5 * power,
+            size: 6 + Math.random() * 6,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.24,
+            isStar: Math.random() < 0.4,
+            life: 1.0,
+            decay: 0.0085 + Math.random() * 0.006
+          });
+        }
+        if (!rafId) loop();
+      }
+
+      function drawStar(x, y, r, rot, color, alpha) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const a = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function loop() {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.18;
+          p.vx *= 0.985;
+          p.rot += p.vrot;
+          p.life -= p.decay;
+
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          if (p.isStar) {
+            drawStar(p.x, p.y, p.size * 0.8, p.rot, p.color, p.life);
+          } else {
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.globalAlpha = p.life;
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size * 0.32, p.size, p.size * 0.64);
+            ctx.restore();
+          }
+        }
+
+        if (particles.length > 0) {
+          rafId = requestAnimationFrame(loop);
+        } else {
+          rafId = null;
+          ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        }
+      }
+
+      return {
+        celebrateMoon() {
+          const w = window.innerWidth, h = window.innerHeight;
+          spawnBurst(w * 0.5, h * 0.42, 60, MOON_COLORS, 1.05);
+        },
+        celebrateSun() {
+          const w = window.innerWidth, h = window.innerHeight;
+          spawnBurst(w * 0.5, h * 0.35, 75, SUN_COLORS, 1.28);
+          setTimeout(() => spawnBurst(w * 0.25, h * 0.45, 48, SUN_COLORS, 1.08), 320);
+          setTimeout(() => spawnBurst(w * 0.75, h * 0.45, 48, SUN_COLORS, 1.08), 560);
+        }
+      };
+    })();
+
+    // =========================================================
+    // 5. 陀螺仪 + 加速度计体感敲击力度管理
     // =========================================================
     const motionState = {
       enabled: false,
-      peakImpulse: 0,
-      lastImpulse: 0
+      peakImpulse: 0
     };
 
     function onDeviceMotion(e) {
@@ -920,7 +1302,6 @@
       const xRatio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
       const yRatio = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
 
-      // 纵向位置（偏上轻柔、偏下饱满）+ 指腹接触面积辅助
       const area = (e.width || 18) * (e.height || 18);
       const areaBoost = Math.max(0, Math.min(0.22, (area - 250) / 3600));
       const touchVel = Math.max(0.16, Math.min(1.0, 0.22 + yRatio * 0.68 + areaBoost));
@@ -932,7 +1313,6 @@
         impulse = motionState.peakImpulse;
         motionState.peakImpulse = 0;
         const motionVel = Math.max(0.15, Math.min(1.0, (impulse / 4.2) * state.settings.motionSensitivity));
-        // 若机身明显感受到敲击冲量则以体感为主，平放静止时自动平滑回落到 2D 触控
         finalVel = impulse > 0.28 ? (motionVel * 0.68 + touchVel * 0.32) : touchVel;
       }
 
@@ -948,7 +1328,7 @@
     }
 
     // =========================================================
-    // 5. 应用状态与定时器清理
+    // 6. 应用状态与定时器清理
     // =========================================================
     const DEFAULT_SETTINGS = {
       microTimingMs: 20,
@@ -961,10 +1341,15 @@
       mode: 'free', // 'free' | 'quiz' | 'breakdown'
       step: 3,
       showNotes: false,
+      autoNext: true,
+      toolbarOpen: false, // 三模式默认全部收起，点击 ⚙️ 展开
       settings: { ...DEFAULT_SETTINGS },
       selectedBreakdownId: 1,
       quizTarget: null,
       quizAnswered: false,
+      quizHadMistake: false,
+      quizLocked: false,
+      stars: 0, // 总星数：首次答对 +1，答错 -2（最低 0，不清零）
       lastQuizId: null,
       repeatCount: 0,
       scheduledTimers: [],
@@ -974,6 +1359,7 @@
     function clearScheduledAudio() {
       state.scheduledTimers.forEach(id => clearTimeout(id));
       state.scheduledTimers = [];
+      setQuizLocked(false);
     }
 
     function scheduleTask(fn, delayMs) {
@@ -984,8 +1370,14 @@
       state.scheduledTimers.push(id);
     }
 
+    function setQuizLocked(locked) {
+      state.quizLocked = locked;
+      const grid = document.getElementById('chord-grid');
+      if (grid) grid.classList.toggle('locked', locked);
+    }
+
     // =========================================================
-    // 6. 视觉反馈：局部光晕、力度徽章、水彩扩散、淡出提示
+    // 7. 视觉反馈：局部光晕、力度徽章、水彩扩散、淡出提示、QQ 进阶勋章条
     // =========================================================
     function spawnTouchGlow(tileEl, x, y, velocity) {
       const glow = document.createElement('span');
@@ -1023,25 +1415,130 @@
       setTimeout(() => wave.remove(), 980);
     }
 
-    function showToast(text) {
+    function showToast(text, options = {}) {
       const el = document.getElementById('feedback-toast');
       state.toastTimers.forEach(t => clearTimeout(t));
       state.toastTimers = [];
-      el.classList.remove('fade-out');
+      el.classList.remove('fade-out', 'celebrate-moon', 'celebrate-sun');
+      if (options.type === 'moon') el.classList.add('celebrate-moon');
+      if (options.type === 'sun') el.classList.add('celebrate-sun');
       el.textContent = text;
       el.classList.add('show');
 
+      const holdMs = options.holdMs || 380;
       state.toastTimers.push(setTimeout(() => {
         el.classList.remove('show');
         el.classList.add('fade-out');
-      }, 360));
+      }, holdMs));
+    }
+
+    // 扣星时触发勋章条轻晃与右侧徽章短暂泛红
+    function triggerPenaltyVisual() {
+      const bar = document.getElementById('streak-bar');
+      const badge = document.getElementById('streak-badge');
+      bar.classList.remove('shake');
+      badge.classList.remove('penalty');
+      void bar.offsetWidth; // 强制重排以重新触发动画
+      bar.classList.add('shake');
+      badge.classList.add('penalty');
+
+      setTimeout(() => bar.classList.remove('shake'), 420);
+      setTimeout(() => badge.classList.remove('penalty'), 680);
+    }
+
+    // QQ 式 5 进制分解：125 = 1👑, 25 = 1☀️, 5 = 1🌙, 余数 = ⭐
+    function renderStreakBar(eventType = 'none') {
+      const trackEl = document.getElementById('medal-track');
+      const badgeEl = document.getElementById('streak-badge');
+
+      const crowns = Math.floor(state.stars / 125);
+      const remAfterCrowns = state.stars % 125;
+      const suns = Math.floor(remAfterCrowns / 25);
+      const remAfterSuns = remAfterCrowns % 25;
+      const moons = Math.floor(remAfterSuns / 5);
+      const remStars = remAfterSuns % 5;
+
+      trackEl.innerHTML = '';
+
+      const hasMedals = crowns > 0 || suns > 0 || moons > 0;
+      if (hasMedals) {
+        const medalsGroup = document.createElement('div');
+        medalsGroup.className = 'medals-group';
+
+        for (let i = 0; i < crowns; i++) {
+          const sp = document.createElement('span');
+          sp.className = 'medal-icon';
+          sp.textContent = '👑';
+          if (eventType === 'crown' && i === crowns - 1) sp.classList.add('pop');
+          medalsGroup.appendChild(sp);
+        }
+        for (let i = 0; i < suns; i++) {
+          const sp = document.createElement('span');
+          sp.className = 'medal-icon';
+          sp.textContent = '☀️';
+          if (eventType === 'sun' && i === suns - 1) sp.classList.add('pop');
+          medalsGroup.appendChild(sp);
+        }
+        for (let i = 0; i < moons; i++) {
+          const sp = document.createElement('span');
+          sp.className = 'medal-icon';
+          sp.textContent = '🌙';
+          if (eventType === 'moon' && i === moons - 1) sp.classList.add('pop');
+          medalsGroup.appendChild(sp);
+        }
+
+        trackEl.appendChild(medalsGroup);
+
+        const div = document.createElement('span');
+        div.className = 'star-divider';
+        trackEl.appendChild(div);
+      }
+
+      // 5 颗星星进度槽（通往下一颗月亮）
+      const starSlots = document.createElement('div');
+      starSlots.className = 'star-slots';
+      for (let i = 1; i <= 5; i++) {
+        const s = document.createElement('span');
+        s.className = 'star-slot';
+        s.textContent = '⭐';
+        if (i <= remStars) {
+          s.classList.add('lit');
+          if (eventType === 'star' && i === remStars) s.classList.add('pop');
+        }
+        starSlots.appendChild(s);
+      }
+      trackEl.appendChild(starSlots);
+
+      badgeEl.textContent = `⭐ ${state.stars}`;
+      badgeEl.classList.toggle('zero', state.stars === 0);
     }
 
     // =========================================================
-    // 7. 渲染界面
+    // 8. 渲染界面与工具栏折叠控制
     // =========================================================
     function getActiveChords() {
       return CHORDS.slice(0, state.step);
+    }
+
+    function updateToolbarVisibility() {
+      const toolbar = document.getElementById('toolbar');
+      const gearBtn = document.getElementById('btn-gear');
+      const settingsPanel = document.getElementById('settings-panel');
+      const settingsBtn = document.getElementById('btn-settings');
+      const autoNextBtn = document.getElementById('btn-autonext');
+      const streakBar = document.getElementById('streak-bar');
+
+      const isQuiz = state.mode === 'quiz';
+
+      gearBtn.classList.toggle('active', state.toolbarOpen);
+      toolbar.classList.toggle('hidden', !state.toolbarOpen);
+      autoNextBtn.classList.toggle('hidden', !isQuiz);
+      streakBar.classList.toggle('visible', isQuiz);
+
+      if (!state.toolbarOpen) {
+        settingsPanel.classList.remove('open');
+        settingsBtn.classList.remove('active');
+      }
     }
 
     function renderGrid() {
@@ -1075,9 +1572,11 @@
 
         btn.addEventListener('pointerdown', (e) => {
           e.preventDefault();
+          if (state.mode === 'quiz' && state.quizLocked) return;
+
           const rect = btn.getBoundingClientRect();
-          // 若开启体感，等待 18ms 捕捉落指瞬间的机身微震动冲量
           const handlePress = () => {
+            if (state.mode === 'quiz' && state.quizLocked) return;
             const dyn = computeTouchDynamics(e, rect);
             const depth = 0.94 + (1 - dyn.velocity) * 0.04;
             btn.style.transform = `scale(${depth.toFixed(3)})`;
@@ -1150,7 +1649,7 @@
     }
 
     // =========================================================
-    // 8. 核心交互逻辑（自由认色 / 盲听猜色 / 和弦分解）
+    // 9. 核心交互逻辑（防乱点冷静期 + 答错扣 2 星不清零 + QQ 5进制合成）
     // =========================================================
     function handleTileAction(chord, btn, e, rect, dyn) {
       const localX = e.clientX - rect.left;
@@ -1177,17 +1676,36 @@
       }
 
       if (state.mode === 'quiz') {
-        if (!state.quizTarget) return;
-        if (state.quizAnswered) return;
+        if (!state.quizTarget || state.quizAnswered || state.quizLocked) return;
 
         if (chord.id === state.quizTarget.id) {
-          // 答对：全屏水彩扩散 + 三段确认音效（整和弦 → 逐音分解 → 整和弦）
           clearScheduledAudio();
           state.quizAnswered = true;
           document.getElementById('btn-next').disabled = false;
 
-          triggerWatercolor(chord.bg, e.clientX, e.clientY);
-          showToast('✓ 答对了！');
+          let upgradeType = 'none'; // 'none' | 'moon' | 'sun' | 'crown'
+          if (!state.quizHadMistake) {
+            // 首次答对加 1 颗星并绽放水彩
+            state.stars += 1;
+            triggerWatercolor(chord.bg, e.clientX, e.clientY);
+
+            if (state.stars % 125 === 0) {
+              upgradeType = 'crown';
+              renderStreakBar('crown');
+            } else if (state.stars % 25 === 0) {
+              upgradeType = 'sun';
+              renderStreakBar('sun');
+            } else if (state.stars % 5 === 0) {
+              upgradeType = 'moon';
+              renderStreakBar('moon');
+            } else {
+              renderStreakBar('star');
+            }
+            showToast('⭐ +1 答对了！');
+          } else {
+            // 本题之前已点错过：仅播确认音，不额外加星
+            showToast('✓ 听对了');
+          }
 
           // 1) 立即重放目标整和弦
           piano.playChord(chord.midi, 0.72, 0.5, state.settings);
@@ -1206,10 +1724,61 @@
           scheduleTask(() => {
             piano.playChord(chord.midi, 0.76, 0.5, state.settings);
           }, finalDelay);
+
+          // 4) 合成月亮 / 太阳 / 皇冠时触发专属声画庆祝
+          let nextDelayAfterFinal = 920;
+          if (upgradeType === 'moon') {
+            scheduleTask(() => {
+              confettiEngine.celebrateMoon();
+              piano.playCelebrationMoon();
+              showToast('🌙 合成了一颗月亮！', { type: 'moon', holdMs: 1450 });
+            }, finalDelay + 420);
+            nextDelayAfterFinal = 2300;
+          } else if (upgradeType === 'sun') {
+            scheduleTask(() => {
+              confettiEngine.celebrateSun();
+              piano.playCelebrationSun();
+              showToast('☀️ 合成了一颗太阳！太厉害了！', { type: 'sun', holdMs: 2150 });
+            }, finalDelay + 420);
+            nextDelayAfterFinal = 3150;
+          } else if (upgradeType === 'crown') {
+            scheduleTask(() => {
+              confettiEngine.celebrateSun();
+              piano.playCelebrationSun();
+              showToast('👑 合成了一顶皇冠！音感大师！', { type: 'sun', holdMs: 2300 });
+            }, finalDelay + 420);
+            nextDelayAfterFinal = 3300;
+          }
+
+          // 5) 自动下一题
+          if (state.autoNext) {
+            scheduleTask(() => {
+              if (state.mode === 'quiz' && state.quizAnswered) {
+                nextQuizQuestion();
+              }
+            }, finalDelay + nextDelayAfterFinal);
+          }
         } else {
-          // 答错：只播放简短低沉双敲提示音，不播放所点按键的和弦音
+          // 答错：扣除 2 颗星（最低为 0，不清零）+ 勋章条轻晃泛红 + 锁定 1.5 秒 + 0.5 秒后自动重播题目
+          clearScheduledAudio();
+          state.quizHadMistake = true;
+          state.stars = Math.max(0, state.stars - 2);
+          renderStreakBar('none');
+          triggerPenaltyVisual();
+
           piano.playErrorSound();
-          showToast('再听一次');
+          showToast('再仔细听一次 (-2⭐)');
+          setQuizLocked(true);
+
+          scheduleTask(() => {
+            if (state.mode === 'quiz' && state.quizTarget && !state.quizAnswered) {
+              piano.playChord(state.quizTarget.midi, 0.72, 0.5, state.settings);
+            }
+          }, 500);
+
+          scheduleTask(() => {
+            setQuizLocked(false);
+          }, 1500);
         }
       }
     }
@@ -1228,6 +1797,7 @@
       state.lastQuizId = pick.id;
       state.quizTarget = pick;
       state.quizAnswered = false;
+      state.quizHadMistake = false;
       document.getElementById('btn-next').disabled = true;
 
       piano.playChord(pick.midi, 0.72, 0.5, state.settings);
@@ -1236,15 +1806,22 @@
     function setMode(newMode) {
       clearScheduledAudio();
       state.mode = newMode;
+      // 每次切换模式时默认收起工具栏，保持界面简洁
+      state.toolbarOpen = false;
+
       document.querySelectorAll('.mode-tab').forEach(t => {
         t.classList.toggle('active', t.dataset.mode === newMode);
       });
       document.getElementById('quiz-bar').classList.toggle('visible', newMode === 'quiz');
       document.getElementById('breakdown-panel').classList.toggle('visible', newMode === 'breakdown');
 
+      updateToolbarVisibility();
       if (newMode === 'breakdown') renderBreakdownPanel();
       renderGrid();
-      if (newMode === 'quiz') nextQuizQuestion();
+      if (newMode === 'quiz') {
+        renderStreakBar('none');
+        nextQuizQuestion();
+      }
     }
 
     function setStep(newStep) {
@@ -1257,10 +1834,15 @@
     }
 
     // =========================================================
-    // 9. 绑定控件事件
+    // 10. 绑定控件事件
     // =========================================================
     document.querySelectorAll('.mode-tab').forEach(tab => {
       tab.addEventListener('click', () => setMode(tab.dataset.mode));
+    });
+
+    document.getElementById('btn-gear').addEventListener('click', () => {
+      state.toolbarOpen = !state.toolbarOpen;
+      updateToolbarVisibility();
     });
 
     document.getElementById('step-minus').addEventListener('click', () => setStep(state.step - 1));
@@ -1273,6 +1855,12 @@
       renderGrid();
     });
 
+    document.getElementById('btn-autonext').addEventListener('click', (e) => {
+      state.autoNext = !state.autoNext;
+      e.currentTarget.classList.toggle('active', state.autoNext);
+      e.currentTarget.textContent = state.autoNext ? '自动下一题' : '手动下一题';
+    });
+
     document.getElementById('btn-motion').addEventListener('click', toggleMotionSensor);
 
     document.getElementById('btn-settings').addEventListener('click', (e) => {
@@ -1281,7 +1869,6 @@
       e.currentTarget.classList.toggle('active', open);
     });
 
-    // 滑块联动
     function syncSlidersUI() {
       document.getElementById('sl-timing').value = state.settings.microTimingMs;
       document.getElementById('val-timing').textContent = `${state.settings.microTimingMs} ms`;
@@ -1314,7 +1901,6 @@
       syncSlidersUI();
     });
 
-    // 盲听猜色按钮
     document.getElementById('btn-replay').addEventListener('click', () => {
       if (!state.quizTarget) return;
       clearScheduledAudio();
@@ -1322,7 +1908,6 @@
     });
     document.getElementById('btn-next').addEventListener('click', nextQuizQuestion);
 
-    // 和弦分解顶部按钮
     document.getElementById('bd-play-chord').addEventListener('click', () => {
       const chord = getActiveChords().find(c => c.id === state.selectedBreakdownId);
       if (!chord) return;
@@ -1343,6 +1928,8 @@
 
     // 初始化
     syncSlidersUI();
+    renderStreakBar('none');
+    updateToolbarVisibility();
     renderGrid();
   </script>
 </body>
