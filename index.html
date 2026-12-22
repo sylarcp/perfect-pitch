@@ -1,1936 +1,1774 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="江口音感" />
-  <meta name="theme-color" content="#F8F7F4" />
-  <title>江口寿子绝对音感训练器</title>
-  <link id="apple-touch-icon" rel="apple-touch-icon" sizes="180x180" href="" />
-  <link id="app-manifest" rel="manifest" href="" />
-  <style>
-    :root {
-      --bg: #F8F7F4;
-      --surface: #FFFFFF;
-      --surface-soft: #F1EFEA;
-      --text: #1F2937;
-      --muted: #6B7280;
-      --border: #E5E2DC;
-      --accent: #2563EB;
-      --gold: #F59E0B;
-      --radius: 18px;
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
-      --safe-left: env(safe-area-inset-left, 0px);
-      --safe-right: env(safe-area-inset-right, 0px);
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: manipulation;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100dvh;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "PingFang SC", "Helvetica Neue", sans-serif;
-      overscroll-behavior: none;
-    }
-
-    .app {
-      min-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(12px + var(--safe-left));
-      gap: 10px;
-      max-width: 960px;
-      margin: 0 auto;
-    }
-
-    /* 顶部控制区 */
-    .top-bar {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    .mode-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .mode-tabs {
-      flex: 1;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      background: var(--surface-soft);
-      padding: 4px;
-      border-radius: 14px;
-      gap: 4px;
-    }
-
-    .mode-tab {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-size: 14px;
-      font-weight: 700;
-      padding: 9px 6px;
-      border-radius: 10px;
-      cursor: pointer;
-      transition: background 0.18s, color 0.18s, box-shadow 0.18s;
-    }
-
-    .mode-tab.active {
-      background: var(--surface);
-      color: var(--text);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-    }
-
-    /* 三模式常驻齿轮开关（默认收起全部工具栏） */
-    .gear-btn {
-      display: inline-flex;
-      width: 40px;
-      height: 40px;
-      flex-shrink: 0;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      border-radius: 12px;
-      font-size: 18px;
-      cursor: pointer;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.15s, border-color 0.15s;
-    }
-
-    .gear-btn.active { background: #EFF6FF; border-color: #93C5FD; }
-
-    .toolbar {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .toolbar.hidden { display: none; }
-
-    .stepper {
-      display: inline-flex;
-      align-items: center;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 2px;
-      gap: 4px;
-    }
-
-    .stepper button {
-      width: 28px;
-      height: 28px;
-      border: none;
-      border-radius: 50%;
-      background: var(--surface-soft);
-      color: var(--text);
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      display: grid;
-      place-items: center;
-    }
-
-    .stepper button:active { transform: scale(0.92); }
-
-    .stepper span {
-      font-size: 13px;
-      font-weight: 700;
-      padding: 0 6px;
-      min-width: 58px;
-      text-align: center;
-    }
-
-    .pill-btn {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 700;
-      padding: 7px 11px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all 0.15s;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .pill-btn.hidden { display: none; }
-
-    .pill-btn.active {
-      background: #EFF6FF;
-      border-color: #93C5FD;
-      color: #1D4ED8;
-    }
-
-    .pill-btn.motion-on {
-      background: #ECFDF5;
-      border-color: #6EE7B7;
-      color: #047857;
-    }
-
-    .spacer { flex: 1; }
-
-    /* 折叠触键微差面板 */
-    .settings-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 12px 14px;
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
-      flex-shrink: 0;
-    }
-
-    .settings-panel.open { display: flex; }
-
-    .slider-row {
-      display: grid;
-      grid-template-columns: 92px 1fr 52px;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-    }
-
-    .slider-row label { font-weight: 600; color: var(--text); }
-    .slider-row input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; }
-    .slider-row .val { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 700; }
-
-    .monitor-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-top: 8px;
-      border-top: 1px dashed var(--border);
-      font-size: 12px;
-      color: var(--muted);
-      flex-wrap: wrap;
-    }
-
-    .monitor-metrics {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .dyn-chip {
-      background: #1F2937;
-      color: #FFF;
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      min-width: 30px;
-      text-align: center;
-    }
-
-    .reset-btn {
-      border: none;
-      background: var(--surface-soft);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 700;
-      padding: 5px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-
-    /* QQ 式 5 进制进阶勋章条（5⭐→1🌙，5🌙→1☀️，5☀️→1👑） */
-    .streak-bar {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 8px 12px;
-      flex-shrink: 0;
-      transition: border-color 0.2s, background 0.2s;
-    }
-
-    .streak-bar.visible { display: flex; }
-
-    /* 答错扣星时的轻晃动画 */
-    .streak-bar.shake {
-      animation: barShake 0.4s ease-in-out;
-      border-color: #FCA5A5;
-    }
-
-    @keyframes barShake {
-      0%, 100% { transform: translateX(0); }
-      20% { transform: translateX(-6px); }
-      40% { transform: translateX(6px); }
-      60% { transform: translateX(-4px); }
-      80% { transform: translateX(4px); }
-    }
-
-    .medal-track {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      flex-wrap: wrap;
-      min-height: 24px;
-    }
-
-    .medals-group {
-      display: flex;
-      align-items: center;
-      gap: 3px;
-    }
-
-    .medal-icon {
-      font-size: 19px;
-      line-height: 1;
-      display: inline-block;
-    }
-
-    .medal-icon.pop {
-      animation: medalPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    @keyframes medalPop {
-      0% { transform: scale(0.3) rotate(-18deg); opacity: 0; }
-      60% { transform: scale(1.45) rotate(8deg); opacity: 1; }
-      100% { transform: scale(1) rotate(0deg); opacity: 1; }
-    }
-
-    .star-divider {
-      width: 1px;
-      height: 16px;
-      background: var(--border);
-      margin: 0 3px;
-    }
-
-    .star-slots {
-      display: flex;
-      align-items: center;
-      gap: 3px;
-    }
-
-    .star-slot {
-      font-size: 16px;
-      line-height: 1;
-      opacity: 0.20;
-      filter: grayscale(1);
-      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s, filter 0.2s;
-    }
-
-    .star-slot.lit {
-      opacity: 1;
-      filter: grayscale(0);
-      transform: scale(1.1);
-    }
-
-    .star-slot.pop {
-      animation: starPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-
-    @keyframes starPop {
-      0% { transform: scale(0.6); }
-      55% { transform: scale(1.45); }
-      100% { transform: scale(1.1); }
-    }
-
-    .streak-badge {
-      font-size: 13px;
-      font-weight: 800;
-      color: #B45309;
-      background: #FEF3C7;
-      padding: 4px 10px;
-      border-radius: 999px;
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-      flex-shrink: 0;
-      transition: background 0.2s, color 0.2s, transform 0.2s;
-    }
-
-    .streak-badge.zero {
-      color: var(--muted);
-      background: var(--surface-soft);
-    }
-
-    /* 扣星时右侧徽章短暂泛红提示 */
-    .streak-badge.penalty {
-      background: #FEE2E2;
-      color: #DC2626;
-      transform: scale(1.08);
-    }
-
-    /* 顶部动态和弦分解面板 */
-    .breakdown-panel {
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 12px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
-      flex-shrink: 0;
-    }
-
-    .breakdown-panel.visible { display: flex; }
-
-    .bd-header { display: flex; align-items: center; gap: 8px; }
-    .bd-dot { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; border: 2px solid rgba(0,0,0,0.08); }
-    .bd-title { font-size: 16px; font-weight: 800; }
-    .bd-actions { margin-left: auto; display: flex; gap: 6px; }
-
-    .bd-action-btn {
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 700;
-      padding: 7px 11px;
-      border-radius: 10px;
-      cursor: pointer;
-    }
-
-    .bd-action-btn.primary { background: #2563EB; border-color: #2563EB; color: #FFF; }
-    .bd-notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-
-    .bd-note-btn {
-      position: relative;
-      border: 2px solid transparent;
-      border-radius: 14px;
-      height: 62px;
-      font-size: 16px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: transform 0.08s, filter 0.12s, background 0.15s, color 0.15s;
-      overflow: hidden;
-    }
-
-    .bd-note-btn:active, .bd-note-btn.lit { transform: scale(0.96); }
-
-    /* 主色块网格 */
-    .chord-grid {
-      flex: 1 1 auto;
-      display: grid;
-      gap: 10px;
-      min-height: 250px;
-      align-content: stretch;
-      transition: opacity 0.2s ease, filter 0.2s ease;
-    }
-
-    .chord-grid.locked {
-      opacity: 0.45;
-      filter: saturate(0.55);
-      pointer-events: none;
-    }
-
-    .chord-tile {
-      position: relative;
-      border: none;
-      border-radius: var(--radius);
-      min-height: 86px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      cursor: pointer;
-      overflow: hidden;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      transition: transform 0.09s ease-out, box-shadow 0.09s ease-out;
-    }
-
-    .chord-tile.selected {
-      box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 6px #1F2937, 0 8px 18px rgba(0, 0, 0, 0.18);
-    }
-
-    .chord-name {
-      font-size: clamp(26px, 6vw, 44px);
-      font-weight: 900;
-      letter-spacing: -0.5px;
-      pointer-events: none;
-      line-height: 1.1;
-    }
-
-    .chord-notes-sub {
-      font-size: clamp(11px, 2.8vw, 14px);
-      font-weight: 700;
-      opacity: 0.88;
-      pointer-events: none;
-    }
-
-    /* 底部盲听猜色控制栏（物理隔离 + 大号舒适按钮） */
-    .quiz-bar {
-      display: none;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      flex-shrink: 0;
-      margin-top: 24px;
-      padding-top: 16px;
-      border-top: 1.5px solid var(--border);
-    }
-
-    .quiz-bar.visible { display: grid; }
-
-    .quiz-btn {
-      border: none;
-      border-radius: 16px;
-      min-height: 58px;
-      padding: 16px 14px;
-      font-size: 17px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: transform 0.1s, opacity 0.15s, background 0.15s;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .quiz-btn:active:not(:disabled) { transform: scale(0.97); }
-
-    .btn-replay {
-      background: #EFF6FF;
-      color: #1D4ED8;
-      border: 1.5px solid #BFDBFE;
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
-    }
-
-    .btn-next {
-      background: #2563EB;
-      color: #FFFFFF;
-      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.22);
-    }
-
-    .btn-next:disabled {
-      background: #E5E7EB;
-      color: #9CA3AF;
-      box-shadow: none;
-      cursor: not-allowed;
-    }
-
-    /* 局部指尖光晕 & 力度徽章 */
-    .touch-glow {
-      position: absolute;
-      border-radius: 50%;
-      pointer-events: none;
-      transform: translate(-50%, -50%) scale(0.15);
-      background: radial-gradient(circle, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0) 70%);
-      animation: glowPop 0.45s ease-out forwards;
-    }
-
-    @keyframes glowPop {
-      0% { transform: translate(-50%, -50%) scale(0.15); opacity: 0.9; }
-      100% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; }
-    }
-
-    .vel-badge {
-      position: fixed;
-      pointer-events: none;
-      z-index: 60;
-      background: rgba(17, 24, 39, 0.82);
-      color: #FFF;
-      font-size: 12px;
-      font-weight: 800;
-      padding: 3px 8px;
-      border-radius: 999px;
-      transform: translate(-50%, -120%);
-      animation: badgeFloat 0.65s ease-out forwards;
-    }
-
-    @keyframes badgeFloat {
-      0% { opacity: 0.95; transform: translate(-50%, -110%) scale(0.9); }
-      35% { opacity: 1; transform: translate(-50%, -150%) scale(1.06); }
-      100% { opacity: 0; transform: translate(-50%, -190%) scale(0.96); }
-    }
-
-    /* 全屏水彩径向扩散层 */
-    .watercolor-layer {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 40;
-      overflow: hidden;
-    }
-
-    .watercolor-wave {
-      position: absolute;
-      border-radius: 50%;
-      transform: translate(-50%, -50%) scale(0.05);
-      opacity: 0.52;
-      filter: blur(18px);
-      animation: watercolorSpread 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    @keyframes watercolorSpread {
-      0% { transform: translate(-50%, -50%) scale(0.04); opacity: 0.56; }
-      60% { opacity: 0.34; }
-      100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
-    }
-
-    /* 全屏礼花与烟花画布 */
-    #confetti-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 65;
-    }
-
-    /* 淡出反馈气泡 */
-    .feedback-toast {
-      position: fixed;
-      left: 50%;
-      top: 44%;
-      transform: translate(-50%, -50%);
-      z-index: 75;
-      pointer-events: none;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      color: #111827;
-      font-size: 24px;
-      font-weight: 900;
-      padding: 12px 24px;
-      border-radius: 999px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-      white-space: nowrap;
-      opacity: 0;
-      transition: opacity 0.18s ease-out, transform 0.22s ease-out;
-    }
-
-    .feedback-toast.celebrate-moon {
-      background: linear-gradient(135deg, #EEF2FF, #E0E7FF);
-      color: #3730A3;
-      border: 2px solid #818CF8;
-      font-size: 21px;
-      box-shadow: 0 12px 34px rgba(99, 102, 241, 0.28);
-    }
-
-    .feedback-toast.celebrate-sun {
-      background: linear-gradient(135deg, #FEF3C7, #FDE68A);
-      color: #92400E;
-      border: 2px solid #F59E0B;
-      font-size: 22px;
-      box-shadow: 0 14px 40px rgba(245, 158, 11, 0.38);
-    }
-
-    .feedback-toast.show { opacity: 1; }
-    .feedback-toast.fade-out { opacity: 0; transition: opacity 0.85s ease-out; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>江口寿子绝对音感训练器</title>
+<style>
+  :root {
+    --paper-bg: #FAF6F0;
+    --surface: rgba(255, 253, 249, 0.96);
+    --border: #E6DEC8;
+    --text-main: #3B352C;
+    --text-sub: #7A7060;
+    --accent: #4B6B5B;
+    --accent-soft: #EDF4F0;
+    --accent-border: #C3D9CE;
+    --radius-lg: 18px;
+    --radius-md: 13px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    height: 100vh;
+    height: 100dvh;
+    width: 100%;
+    overflow: hidden;
+    touch-action: manipulation;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    background-color: var(--paper-bg);
+    background-image:
+      radial-gradient(rgba(186, 174, 152, 0.22) 0.9px, transparent 0.9px),
+      radial-gradient(rgba(212, 200, 178, 0.14) 1.2px, transparent 1.2px);
+    background-size: 22px 22px, 36px 36px;
+    background-position: 0 0, 11px 13px;
+    color: var(--text-main);
+    transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  body.fading-out-theme { transition: background-color 1.1s ease-out !important; }
+
+  #watercolorBloomLayer {
+    position: fixed;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    will-change: transform, opacity;
+    filter: blur(14px);
+  }
+  @keyframes watercolorRippleExpand {
+    0% { transform: translate(-50%, -50%) scale(0.01); opacity: 0.92; }
+    100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  }
+  .watercolor-bloom-active { animation: watercolorRippleExpand 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  .watercolor-bloom-fadeout { opacity: 0 !important; transition: opacity 1.1s ease-out !important; }
+
+  .app-shell {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 6px 8px 8px;
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  /* ==================== 顶部 2x3 模式栏与唯一 ⚙️ 设置抽屉 ==================== */
+  .top-bar {
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 7px 10px;
+    box-shadow: 0 2px 8px rgba(69, 63, 53, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .mode-header-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mode-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    background: #F1EBE0;
+    padding: 3px;
+    border-radius: 12px;
+  }
+
+  .mode-tab {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 13px;
+    font-weight: 800;
+    padding: 7px 4px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background-color 0.16s, color 0.16s, box-shadow 0.16s;
+    white-space: nowrap;
+  }
+
+  .mode-tab.active {
+    background: #FFFFFF;
+    color: var(--text-main);
+    box-shadow: 0 1px 4px rgba(59, 53, 44, 0.12);
+  }
+
+  .settings-gear-btn {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    background: #F5F1E8;
+    border-radius: 12px;
+    font-size: 19px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s, background-color 0.2s;
+  }
+
+  .settings-gear-btn.open {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    transform: rotate(45deg);
+  }
+
+  .settings-drawer {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 9px 10px;
+    background: #FAF6F0;
+    border: 1px solid #EAE1D0;
+    border-radius: 12px;
+    font-size: 12px;
+  }
+
+  .settings-drawer.open {
+    display: flex;
+  }
+
+  .settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .stage-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px 6px;
+  }
+
+  .step-btn {
+    width: 26px;
+    height: 26px;
+    border: none;
+    border-radius: 7px;
+    background: var(--accent-soft);
+    color: #2A523F;
+    font-weight: 900;
+    font-size: 15px;
+    cursor: pointer;
+  }
+
+  .pill-group {
+    display: inline-flex;
+    background: #EFE9DD;
+    padding: 2px;
+    border-radius: 9px;
+    gap: 2px;
+  }
+
+  .pill-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 12px;
+    font-weight: 800;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+
+  .pill-btn.active {
+    background: #FFFFFF;
+    color: var(--text-main);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+
+  .mini-btn {
+    border: 1px solid var(--border);
+    background: #FFFFFF;
+    color: var(--text-sub);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+
+  .mini-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: #2A523F;
+  }
+
+  .voice-badge {
+    font-size: 11px;
+    font-weight: 800;
+    color: #355E4B;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  /* ==================== 零位移透明占位勋章条 ==================== */
+  .medal-strip {
+    flex-shrink: 0;
+    height: 36px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: opacity 0.2s;
+  }
+
+  .is-placeholder-hidden {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  .medal-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .medal-right {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+
+  /* ==================== 主舞台（草地猫猫乐园 或 超大钢琴键盘） ==================== */
+  .main-stage {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .cat-meadow {
+    position: relative;
+    flex: 1 1 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    border-radius: 22px;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 20% 15%, rgba(255, 255, 255, 0.72) 0%, transparent 45%),
+      linear-gradient(180deg, #E8F4E1 0%, #D9ECCF 55%, #C9E2BA 100%);
+    border: 2px solid #C2D8B5;
+    box-shadow: inset 0 4px 18px rgba(72, 107, 62, 0.12), 0 6px 20px rgba(59, 53, 44, 0.08);
+    touch-action: none;
+  }
+
+  .cat-entity {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 116px;
+    height: 116px;
+    margin-left: -58px;
+    margin-top: -84px;
+    cursor: grab;
+    touch-action: none;
+    will-change: transform;
+    z-index: 10;
+    border: none;
+    background: transparent;
+    padding: 0;
+  }
+  .cat-entity.is-dragging { z-index: 90 !important; filter: drop-shadow(0 18px 14px rgba(0, 0, 0, 0.22)); }
+  .cat-entity.is-correct-ring .cat-shadow { background: rgba(255,255,255,0.88); box-shadow: 0 0 0 6px rgba(46,133,85,0.45); }
+  .cat-entity.is-decomp-selected .cat-shadow { background: rgba(255,255,255,0.9); box-shadow: 0 0 0 6px rgba(58,53,46,0.45); }
+  .cat-entity.is-dimmed { opacity: 0.42; }
+
+  .cat-shadow {
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 66px;
+    height: 15px;
+    border-radius: 50%;
+    background: rgba(58, 82, 48, 0.20);
+    pointer-events: none;
+  }
+  .cat-svg { width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .cat-entity.facing-left .cat-flip-group { transform: scaleX(-1); transform-origin: 80px 80px; }
+  .cat-body-group { transform-origin: 80px 128px; }
+  .cat-tail { transform-origin: 38px 96px; animation: tailWag 2.1s ease-in-out infinite alternate; }
+  .cat-entity.state-walk .cat-body-group { animation: walkBob 0.48s ease-in-out infinite alternate; }
+  .cat-entity.state-walk .cat-paw-left { transform-origin: 68px 110px; animation: pawStepL 0.48s ease-in-out infinite alternate; }
+  .cat-entity.state-walk .cat-paw-right { transform-origin: 68px 110px; animation: pawStepR 0.48s ease-in-out infinite alternate; }
+  .cat-entity.state-run .cat-body-group { animation: runBob 0.28s ease-in-out infinite alternate; }
+  .cat-entity.state-run .cat-paw-left { transform-origin: 68px 110px; animation: pawRunL 0.28s ease-in-out infinite alternate; }
+  .cat-entity.state-run .cat-paw-right { transform-origin: 68px 110px; animation: pawRunR 0.28s ease-in-out infinite alternate; }
+  .cat-entity.mood-cheer .cat-body-group { animation: cheerJump 0.42s cubic-bezier(0.28, 0.84, 0.42, 1) infinite alternate; }
+  .cat-entity.mood-scruff .cat-body-group { animation: scruffSwing 0.35s ease-in-out infinite alternate; }
+
+  @keyframes tailWag { 0% { transform: rotate(-7deg); } 100% { transform: rotate(9deg); } }
+  @keyframes walkBob { 0% { transform: translateY(0) scaleY(1); } 100% { transform: translateY(-4px) scaleY(1.03); } }
+  @keyframes runBob { 0% { transform: translateY(0) scale(1.03, 0.96); } 100% { transform: translateY(-8px) scale(0.97, 1.05); } }
+  @keyframes pawStepL { 0% { transform: translate(-4px, 0) rotate(-10deg); } 100% { transform: translate(5px, -4px) rotate(14deg); } }
+  @keyframes pawStepR { 0% { transform: translate(5px, -4px) rotate(14deg); } 100% { transform: translate(-4px, 0) rotate(-10deg); } }
+  @keyframes pawRunL { 0% { transform: translate(-7px, -2px) rotate(-22deg); } 100% { transform: translate(8px, -6px) rotate(24deg); } }
+  @keyframes pawRunR { 0% { transform: translate(8px, -6px) rotate(24deg); } 100% { transform: translate(-7px, -2px) rotate(-22deg); } }
+  @keyframes cheerJump { 0% { transform: translateY(0) scale(1.06, 0.94); } 100% { transform: translateY(-18px) scale(0.96, 1.06); } }
+  @keyframes scruffSwing { 0% { transform: rotate(-8deg) scale(0.94, 1.08); } 100% { transform: rotate(8deg) scale(0.94, 1.08); } }
+
+  .dust-puff {
+    position: absolute; width: 18px; height: 18px; border-radius: 50%;
+    background: rgba(255, 252, 245, 0.85); pointer-events: none;
+    animation: dustFade 0.55s ease-out forwards; z-index: 5;
+  }
+  @keyframes dustFade {
+    0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0.9; }
+    100% { transform: translate(-50%, -90%) scale(1.9); opacity: 0; }
+  }
+
+  /* ==================== 超大钢琴键盘（单音分化 / 八度扩展 / 任意多音） ==================== */
+  .piano-stage {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 8px;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .piano-subbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .piano-rows-wrap {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    justify-content: stretch;
+    min-height: 0;
+  }
+  .piano-octave-row {
+    flex: 1 1 0;
+    display: flex;
+    align-items: stretch;
+    gap: 5px;
+    min-height: 0;
+  }
+  .oct-label {
+    width: 34px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 900;
+    color: var(--text-sub);
+    background: #F1EBE0;
+    border-radius: 8px;
+  }
+  .piano-keys-track {
+    position: relative;
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+  }
+  .pkey-white {
+    position: relative;
+    border: 1px solid #CFC5B4;
+    border-bottom: 4px solid #B5AA97;
+    border-radius: 0 0 10px 10px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F7F3EC 100%);
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 800;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 8px;
+    cursor: pointer;
+    transition: transform 0.08s, background 0.1s;
+  }
+  .pkey-white.lit {
+    background: linear-gradient(180deg, #FDE68A 0%, #FBBF24 100%);
+    transform: translateY(2px);
+    border-bottom-width: 2px;
+  }
+  .pkey-white.selected {
+    background: linear-gradient(180deg, #BFDBFE 0%, #60A5FA 100%);
+    color: #FFFFFF;
+  }
+  .pkey-white.correct {
+    background: linear-gradient(180deg, #86EFAC 0%, #22C55E 100%);
+    color: #FFFFFF;
+  }
+  .pkey-black {
+    position: absolute;
+    top: 0;
+    width: 9.2%;
+    height: 60%;
+    transform: translateX(-50%);
+    border: 1px solid #1E1B18;
+    border-bottom: 4px solid #000000;
+    border-radius: 0 0 7px 7px;
+    background: linear-gradient(180deg, #4B463F 0%, #23201C 100%);
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 6px;
+    cursor: pointer;
+    z-index: 4;
+  }
+  .pkey-black.lit { background: #F59E0B; }
+  .pkey-black.selected { background: #2563EB; }
+  .pkey-black.correct { background: #16A34A; }
+
+  /* ==================== 和弦分解 3 大键栏 ==================== */
+  .decomp-strip {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .decomp-controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 5px 10px;
+  }
+  .decomp-keys-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .decomp-big-key {
+    border: 2px solid rgba(0,0,0,0.10);
+    border-bottom: 4px solid rgba(0,0,0,0.20);
+    border-radius: 14px;
+    padding: 8px 4px;
+    min-height: 54px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.08);
+    transition: transform 0.12s, filter 0.14s;
+  }
+  .decomp-big-key.lit { transform: scale(1.04) translateY(-2px); filter: brightness(1.12); }
+
+  /* ==================== 底部固定高度控制栏（零位移占位） ==================== */
+  .bottom-bar {
+    flex-shrink: 0;
+    height: 52px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: nowrap;
+    transition: opacity 0.2s;
+  }
+  .btn-primary {
+    border: none;
+    background: linear-gradient(180deg, #E87A5D 0%, #D46245 100%);
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 7px 13px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .btn-next {
+    border: 1px solid #DED6C5;
+    background: #EAE4D7;
+    color: #A89E8E;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 7px 13px;
+    border-radius: 10px;
+    cursor: not-allowed;
+    white-space: nowrap;
+  }
+  .btn-next.enabled {
+    background: #3A352E;
+    border-color: #2B2721;
+    color: #FFFFFF;
+    cursor: pointer;
+  }
+  .feedback-text {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-sub);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>
 </head>
-<body>
-  <div id="app-root" class="app">
-    <!-- 顶部模式栏与全局常驻齿轮 -->
-    <div class="top-bar">
-      <div class="mode-row">
-        <div class="mode-tabs" role="tablist">
-          <button class="mode-tab active" data-mode="free">自由认色</button>
-          <button class="mode-tab" data-mode="quiz">盲听猜色</button>
-          <button class="mode-tab" data-mode="breakdown">和弦分解</button>
-        </div>
-        <button id="btn-gear" class="gear-btn" aria-label="展开或收起设置">⚙️</button>
-      </div>
+<body id="appBody">
 
-      <!-- 工具栏（默认收起） -->
-      <div id="toolbar" class="toolbar hidden">
-        <div class="stepper">
-          <button id="step-minus" aria-label="减少阶数">−</button>
-          <span id="step-label">第 3 阶</span>
-          <button id="step-plus" aria-label="增加阶数">+</button>
-        </div>
+<div id="watercolorBloomLayer" aria-hidden="true"></div>
 
-        <button id="btn-notes" class="pill-btn">显示音名</button>
-        <button id="btn-autonext" class="pill-btn active hidden">自动下一题</button>
-        <button id="btn-motion" class="pill-btn">📱 体感力度</button>
-        <div class="spacer"></div>
-        <button id="btn-settings" class="pill-btn">🎹 微差 <span id="top-dyn-label">mf</span></button>
-      </div>
+<div class="app-shell">
+  <!-- 顶部 2x3 模式栏 + 唯一 ⚙️ 设置按钮 -->
+  <header class="top-bar">
+    <div class="mode-header-row">
+      <nav class="mode-grid" aria-label="训练模式">
+        <button id="tab-free" type="button" class="mode-tab active">自由认色</button>
+        <button id="tab-quiz" type="button" class="mode-tab">盲听猜色</button>
+        <button id="tab-decomp" type="button" class="mode-tab">和弦分解</button>
+        <button id="tab-single" type="button" class="mode-tab">单音分化</button>
+        <button id="tab-octave" type="button" class="mode-tab">八度扩展</button>
+        <button id="tab-poly" type="button" class="mode-tab">任意多音</button>
+      </nav>
+      <button id="settingsGearBtn" type="button" class="settings-gear-btn" aria-label="设置">⚙️</button>
     </div>
 
-    <!-- 折叠触键微差面板 -->
-    <div id="settings-panel" class="settings-panel">
-      <div class="slider-row">
-        <label for="sl-timing">落键微时差</label>
-        <input id="sl-timing" type="range" min="0" max="50" step="1" value="20" />
-        <span id="val-timing" class="val">20 ms</span>
-      </div>
-      <div class="slider-row">
-        <label for="sl-vel">力度强弱起伏</label>
-        <input id="sl-vel" type="range" min="0" max="50" step="1" value="25" />
-        <span id="val-vel" class="val">25%</span>
-      </div>
-      <div class="slider-row">
-        <label for="sl-lead">旋律领先</label>
-        <input id="sl-lead" type="range" min="0" max="100" step="1" value="0" />
-        <span id="val-lead" class="val">0%</span>
-      </div>
-      <div class="slider-row">
-        <label for="sl-sens">体感灵敏度</label>
-        <input id="sl-sens" type="range" min="0.5" max="3.0" step="0.1" value="1.5" />
-        <span id="val-sens" class="val">1.5x</span>
-      </div>
-      <div class="monitor-bar">
-        <div class="monitor-metrics">
-          <span>👆 触控/体感:</span>
-          <span id="mon-dyn" class="dyn-chip">mf</span>
-          <span id="mon-xy">X 50% · Y 50%</span>
-          <span id="mon-imp">冲量 0.00</span>
+    <!-- ⚙️ 设置抽屉（默认收起） -->
+    <section id="settingsDrawer" class="settings-drawer">
+      <div class="settings-row">
+        <div class="stage-stepper">
+          <button id="stageMinusBtn" type="button" class="step-btn">−</button>
+          <span id="stageLabel" style="font-weight:800;min-width:86px;text-align:center;">3阶 · 3只猫</span>
+          <button id="stagePlusBtn" type="button" class="step-btn">+</button>
         </div>
-        <button id="btn-reset" class="reset-btn">↺ 重置默认</button>
-      </div>
-    </div>
-
-    <!-- 盲听 QQ 式 5 进制进阶勋章条 -->
-    <div id="streak-bar" class="streak-bar">
-      <div id="medal-track" class="medal-track"></div>
-      <div id="streak-badge" class="streak-badge zero">⭐ 0</div>
-    </div>
-
-    <!-- 和弦分解面板 -->
-    <div id="breakdown-panel" class="breakdown-panel">
-      <div class="bd-header">
-        <span id="bd-dot" class="bd-dot"></span>
-        <span id="bd-title" class="bd-title">C 和弦分解</span>
-        <div class="bd-actions">
-          <button id="bd-play-chord" class="bd-action-btn">🎹 整和弦</button>
-          <button id="bd-play-arp" class="bd-action-btn primary">🎵 逐音分解</button>
+        <div class="pill-group" aria-label="Language">
+          <button id="lang-zh" type="button" class="pill-btn active">中文</button>
+          <button id="lang-en" type="button" class="pill-btn">EN</button>
+          <button id="lang-es" type="button" class="pill-btn">ES</button>
         </div>
       </div>
-      <div id="bd-notes" class="bd-notes"></div>
+      <div class="settings-row">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="vibToggleBtn" type="button" class="mini-btn active">📳 <span id="vibText">震动开</span></button>
+          <button id="resetCatsBtn" type="button" class="mini-btn">🐱 <span id="gatherText">集合猫咪</span></button>
+        </div>
+        <span id="voiceCountBadge" class="voice-badge">🔊 0/24</span>
+      </div>
+    </section>
+  </header>
+
+  <!-- 顶部集星勋章条（自由模式下 visibility:hidden 占位，零位移） -->
+  <section id="medalStrip" class="medal-strip is-placeholder-hidden">
+    <div id="medalLeft" class="medal-left"></div>
+    <div id="medalRight" class="medal-right">0 ★</div>
+  </section>
+
+  <!-- 和弦分解专属 3 大音键（仅和弦分解模式显示） -->
+  <section id="decompStrip" class="decomp-strip" style="display:none;"></section>
+
+  <!-- 主舞台 -->
+  <main class="main-stage">
+    <!-- 猫猫草地乐园（用于 自由认色 / 盲听猜色 / 和弦分解） -->
+    <div id="catMeadow" class="cat-meadow"></div>
+
+    <!-- 超大钢琴键盘舞台（用于 单音分化 / 八度扩展 / 任意多音） -->
+    <div id="pianoStage" class="piano-stage" style="display:none;">
+      <div id="pianoSubbar" class="piano-subbar"></div>
+      <div id="pianoRowsWrap" class="piano-rows-wrap"></div>
     </div>
+  </main>
 
-    <!-- 主色块网格 -->
-    <div id="chord-grid" class="chord-grid"></div>
-
-    <!-- 底部独立盲听控制区（物理隔离 + 大号舒适按钮） -->
-    <div id="quiz-bar" class="quiz-bar">
-      <button id="btn-replay" class="quiz-btn btn-replay">🔊 重播题目</button>
-      <button id="btn-next" class="quiz-btn btn-next" disabled>下一题 →</button>
+  <!-- 底部固定高度控制栏（自由模式下 visibility:hidden 占位，零位移） -->
+  <footer id="bottomBar" class="bottom-bar is-placeholder-hidden">
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button id="playBtn" type="button" class="btn-primary">🔊 <span id="playBtnText">播放题目</span></button>
+      <button id="nextBtn" type="button" class="btn-next" disabled>下一题 →</button>
     </div>
-  </div>
+    <div id="feedbackText" class="feedback-text">点击播放开始测试</div>
+  </footer>
+</div>
 
-  <!-- 视觉特效层 -->
-  <div id="watercolor-layer" class="watercolor-layer"></div>
-  <canvas id="confetti-canvas"></canvas>
-  <div id="feedback-toast" class="feedback-toast"></div>
+<script>
+(function () {
+  'use strict';
 
-  <script>
-    // =========================================================
-    // 1. 生成 iOS 专属 180x180 米白底三原色琴键图标与内联 PWA Manifest
-    // =========================================================
-    (function initPWAIcon() {
-      try {
-        const c = document.createElement('canvas');
-        c.width = 180;
-        c.height = 180;
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = '#F8F6F0';
-        ctx.fillRect(0, 0, 180, 180);
+  /* ==================== 1. 三语字典 (中 / EN / ES) ==================== */
+  const I18N = {
+    zh: {
+      modes: { free: '自由认色', quiz: '盲听猜色', decomp: '和弦分解', single: '单音分化', octave: '八度扩展', poly: '任意多音' },
+      stageFmt: (n) => `${n}阶 · ${n}只猫`,
+      vibOn: '震动开', vibOff: '震动关', gather: '集合猫咪',
+      play: '播放题目', replay: '重播题目', next: '下一题 →',
+      listenHint: '仔细听，选出正确答案～', correct: '🎉 答对了！', wrong: '🤔 不对哦，再听一遍～',
+      wrongOct: '🎵 音名对啦，但八度不对哦～', cooldown: '冷静听一听',
+      freePlay: '自由试听', blindTest: '盲听测试', check: '提交答案',
+      white7: '白键 7 音', all12: '全 12 音'
+    },
+    en: {
+      modes: { free: 'Free Cats', quiz: 'Color Quiz', decomp: 'Chord Notes', single: 'Single Note', octave: 'Octaves', poly: 'Polyphonic' },
+      stageFmt: (n) => `Lv.${n} · ${n} Cats`,
+      vibOn: 'Vibe On', vibOff: 'Vibe Off', gather: 'Gather Cats',
+      play: 'Play', replay: 'Replay', next: 'Next →',
+      listenHint: 'Listen carefully and choose!', correct: '🎉 Correct!', wrong: '🤔 Not quite, listen again!',
+      wrongOct: '🎵 Right note, wrong octave!', cooldown: 'Wait',
+      freePlay: 'Free Play', blindTest: 'Quiz Mode', check: 'Check',
+      white7: 'White 7', all12: 'All 12'
+    },
+    es: {
+      modes: { free: 'Gatos Libres', quiz: 'Quiz Color', decomp: 'Descomponer', single: 'Una Nota', octave: 'Octavas', poly: 'Polifónico' },
+      stageFmt: (n) => `Nv.${n} · ${n} Gatos`,
+      vibOn: 'Vibrar Sí', vibOff: 'Vibrar No', gather: 'Reunir Gatos',
+      play: 'Reproducir', replay: 'Repetir', next: 'Siguiente →',
+      listenHint: '¡Escucha y elige!', correct: '🎉 ¡Correcto!', wrong: '🤔 ¡Intenta de nuevo!',
+      wrongOct: '🎵 Nota correcta, octava distinta', cooldown: 'Espera',
+      freePlay: 'Libre', blindTest: 'Examen', check: 'Comprobar',
+      white7: 'Blancas 7', all12: 'Todas 12'
+    }
+  };
 
-        const keys = [
-          { x: 26, color: '#E63946' },
-          { x: 72, color: '#F4C430' },
-          { x: 118, color: '#2563EB' }
-        ];
-        keys.forEach(k => {
-          ctx.fillStyle = k.color;
-          ctx.beginPath();
-          if (ctx.roundRect) {
-            ctx.roundRect(k.x, 34, 36, 112, 12);
-          } else {
-            ctx.rect(k.x, 34, 36, 112);
-          }
-          ctx.fill();
-        });
+  /* ==================== 2. 江口寿子 14 阶原版标准映射 ==================== */
+  const EGUCHI_14 = [
+    { id: 'C',  chord: 'C',  colorName: '红',   bg: '#E53935', fg: '#FFFFFF', notesLabel: 'Do Mi Sol',   midi: [60, 64, 67], pills: [{ s: 'Do', p: 'C4', m: 60 }, { s: 'Mi', p: 'E4', m: 64 }, { s: 'Sol', p: 'G4', m: 67 }] },
+    { id: 'F',  chord: 'F',  colorName: '黄',   bg: '#FDD835', fg: '#3A3010', notesLabel: 'Do Fa La',    midi: [60, 65, 69], pills: [{ s: 'Do', p: 'C4', m: 60 }, { s: 'Fa', p: 'F4', m: 65 }, { s: 'La', p: 'A4', m: 69 }] },
+    { id: 'G',  chord: 'G',  colorName: '蓝',   bg: '#1E88E5', fg: '#FFFFFF', notesLabel: 'Si Re Sol',   midi: [59, 62, 67], pills: [{ s: 'Si', p: 'B3', m: 59 }, { s: 'Re', p: 'D4', m: 62 }, { s: 'Sol', p: 'G4', m: 67 }] },
+    { id: 'Am', chord: 'Am', colorName: '黑',   bg: '#263238', fg: '#FFFFFF', notesLabel: 'La Do Mi',    midi: [57, 60, 64], pills: [{ s: 'La', p: 'A3', m: 57 }, { s: 'Do', p: 'C4', m: 60 }, { s: 'Mi', p: 'E4', m: 64 }] },
+    { id: 'Dm', chord: 'Dm', colorName: '绿',   bg: '#43A047', fg: '#FFFFFF', notesLabel: 'La Re Fa',    midi: [57, 62, 65], pills: [{ s: 'La', p: 'A3', m: 57 }, { s: 'Re', p: 'D4', m: 62 }, { s: 'Fa', p: 'F4', m: 65 }] },
+    { id: 'Em', chord: 'Em', colorName: '橙',   bg: '#FB8C00', fg: '#FFFFFF', notesLabel: 'Si Mi Sol',   midi: [59, 64, 67], pills: [{ s: 'Si', p: 'B3', m: 59 }, { s: 'Mi', p: 'E4', m: 64 }, { s: 'Sol', p: 'G4', m: 67 }] },
+    { id: 'G7', chord: 'G7', colorName: '紫',   bg: '#8E24AA', fg: '#FFFFFF', notesLabel: 'Si Fa Sol',   midi: [59, 65, 67], pills: [{ s: 'Si', p: 'B3', m: 59 }, { s: 'Fa', p: 'F4', m: 65 }, { s: 'Sol', p: 'G4', m: 67 }] },
+    { id: 'D',  chord: 'D',  colorName: '粉',   bg: '#F06292', fg: '#FFFFFF', notesLabel: 'La Re #Fa',   midi: [57, 62, 66], pills: [{ s: 'La', p: 'A3', m: 57 }, { s: 'Re', p: 'D4', m: 62 }, { s: '#Fa', p: 'F#4', m: 66 }] },
+    { id: 'A',  chord: 'A',  colorName: '棕',   bg: '#795548', fg: '#FFFFFF', notesLabel: 'La #Do Mi',   midi: [57, 61, 64], pills: [{ s: 'La', p: 'A3', m: 57 }, { s: '#Do', p: 'C#4', m: 61 }, { s: 'Mi', p: 'E4', m: 64 }] },
+    { id: 'E',  chord: 'E',  colorName: '黄绿', bg: '#9CCC65', fg: '#243B11', notesLabel: 'Si Mi #Sol',  midi: [59, 64, 68], pills: [{ s: 'Si', p: 'B3', m: 59 }, { s: 'Mi', p: 'E4', m: 64 }, { s: '#Sol', p: 'G#4', m: 68 }] },
+    { id: 'Bb', chord: 'Bb', colorName: '浅橙', bg: '#FFCC80', fg: '#4A2618', notesLabel: 'bSi Re Fa',   midi: [58, 62, 65], pills: [{ s: 'bSi', p: 'Bb3', m: 58 }, { s: 'Re', p: 'D4', m: 62 }, { s: 'Fa', p: 'F4', m: 65 }] },
+    { id: 'Eb', chord: 'Eb', colorName: '浅紫', bg: '#CE93D8', fg: '#351742', notesLabel: 'bSi bMi Sol', midi: [58, 63, 67], pills: [{ s: 'bSi', p: 'Bb3', m: 58 }, { s: 'bMi', p: 'Eb4', m: 63 }, { s: 'Sol', p: 'G4', m: 67 }] },
+    { id: 'Ab', chord: 'Ab', colorName: '灰',   bg: '#90A4AE', fg: '#1C2830', notesLabel: 'Do bMi bLa',  midi: [60, 63, 68], pills: [{ s: 'Do', p: 'C4', m: 60 }, { s: 'bMi', p: 'Eb4', m: 63 }, { s: 'bLa', p: 'Ab4', m: 68 }] },
+    { id: 'Db', chord: 'Db', colorName: '浅蓝', bg: '#4FC3F7', fg: '#133748', notesLabel: 'bRe Fa bLa',  midi: [61, 65, 68], pills: [{ s: 'bRe', p: 'Db4', m: 61 }, { s: 'Fa', p: 'F4', m: 65 }, { s: 'bLa', p: 'Ab4', m: 68 }] }
+  ];
 
-        ctx.fillStyle = '#1E293B';
-        ctx.beginPath();
-        if (ctx.roundRect) {
-          ctx.roundRect(53, 34, 24, 58, 7);
-          ctx.roundRect(103, 34, 24, 58, 7);
-        } else {
-          ctx.rect(53, 34, 24, 58);
-          ctx.rect(103, 34, 24, 58);
-        }
-        ctx.fill();
+  const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const WHITE_INDICES = [0, 2, 4, 5, 7, 9, 11];
+  const BLACK_DEFS = [
+    { semitone: 1, label: 'C#', leftPct: 14.285 },
+    { semitone: 3, label: 'D#', leftPct: 28.571 },
+    { semitone: 6, label: 'F#', leftPct: 57.142 },
+    { semitone: 8, label: 'G#', leftPct: 71.428 },
+    { semitone: 10, label: 'A#', leftPct: 85.714 }
+  ];
 
-        const pngUrl = c.toDataURL('image/png');
-        document.getElementById('apple-touch-icon').href = pngUrl;
-
-        const manifest = {
-          name: '江口寿子绝对音感训练器',
-          short_name: '江口音感',
-          start_url: '.',
-          display: 'standalone',
-          background_color: '#F8F7F4',
-          theme_color: '#F8F7F4',
-          icons: [{ src: pngUrl, sizes: '180x180', type: 'image/png' }]
-        };
-        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-        document.getElementById('app-manifest').href = URL.createObjectURL(blob);
-      } catch (e) {}
-    })();
-
-    // =========================================================
-    // 2. 江口法原版 14 阶和弦数据
-    // =========================================================
-    const CHORDS = [
-      { id: 1,  name: 'C',  colorName: '红',   bg: '#E63946', fg: '#FFFFFF', midi: [60, 64, 67], labels: ['Do (C)', 'Mi (E)', 'Sol (G)'] },
-      { id: 2,  name: 'F',  colorName: '黄',   bg: '#F4C430', fg: '#111827', midi: [60, 65, 69], labels: ['Do (C)', 'Fa (F)', 'La (A)'] },
-      { id: 3,  name: 'G',  colorName: '蓝',   bg: '#2563EB', fg: '#FFFFFF', midi: [59, 62, 67], labels: ['Si (B)', 'Re (D)', 'Sol (G)'] },
-      { id: 4,  name: 'Am', colorName: '黑',   bg: '#1E293B', fg: '#FFFFFF', midi: [60, 64, 69], labels: ['Do (C)', 'Mi (E)', 'La (A)'] },
-      { id: 5,  name: 'Dm', colorName: '绿',   bg: '#16A34A', fg: '#FFFFFF', midi: [62, 65, 69], labels: ['Re (D)', 'Fa (F)', 'La (A)'] },
-      { id: 6,  name: 'Em', colorName: '橙',   bg: '#F97316', fg: '#FFFFFF', midi: [59, 64, 67], labels: ['Si (B)', 'Mi (E)', 'Sol (G)'] },
-      { id: 7,  name: 'D',  colorName: '紫',   bg: '#7E22CE', fg: '#FFFFFF', midi: [62, 66, 69], labels: ['Re (D)', '#Fa (F#)', 'La (A)'] },
-      { id: 8,  name: 'E',  colorName: '粉',   bg: '#EC4899', fg: '#FFFFFF', midi: [59, 64, 68], labels: ['Si (B)', 'Mi (E)', '#Sol (G#)'] },
-      { id: 9,  name: 'A',  colorName: '棕',   bg: '#78350F', fg: '#FFFFFF', midi: [61, 64, 69], labels: ['#Do (C#)', 'Mi (E)', 'La (A)'] },
-      { id: 10, name: 'Bb', colorName: '黄绿', bg: '#84CC16', fg: '#111827', midi: [58, 62, 65], labels: ['bSi (Bb)', 'Re (D)', 'Fa (F)'] },
-      { id: 11, name: 'Eb', colorName: '浅橙', bg: '#FDBA74', fg: '#111827', midi: [58, 63, 67], labels: ['bSi (Bb)', 'bMi (Eb)', 'Sol (G)'] },
-      { id: 12, name: 'Ab', colorName: '浅紫', bg: '#C084FC', fg: '#111827', midi: [60, 63, 68], labels: ['Do (C)', 'bMi (Eb)', 'bLa (Ab)'] },
-      { id: 13, name: 'Db', colorName: '灰',   bg: '#64748B', fg: '#FFFFFF', midi: [61, 65, 68], labels: ['bRe (Db)', 'Fa (F)', 'bLa (Ab)'] },
-      { id: 14, name: 'Gb', colorName: '浅蓝', bg: '#38BDF8', fg: '#111827', midi: [58, 61, 66], labels: ['bSi (Bb)', 'bRe (Db)', 'bSol (Gb)'] }
-    ];
-
-    // =========================================================
-    // 3. 5 项物理钢琴声学建模引擎 + 答错提示音 + 月亮/太阳/皇冠庆祝音效
-    // =========================================================
-    class PianoEngine {
-      constructor() {
-        this.ctx = null;
-        this.masterGain = null;
-        this.dryGain = null;
-        this.wetGain = null;
-        this.reverbNode = null;
-        this.noiseBuffer = null;
-        this.longNoiseBuffer = null;
-      }
-
-      ensureContext() {
-        if (!this.ctx) {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          this.ctx = new AC();
-
-          this.masterGain = this.ctx.createGain();
-          this.masterGain.gain.value = 0.85;
-
-          const compressor = this.ctx.createDynamicsCompressor();
-          compressor.threshold.value = -10;
-          compressor.knee.value = 18;
-          compressor.ratio.value = 4;
-          compressor.attack.value = 0.003;
-          compressor.release.value = 0.15;
-
-          this.dryGain = this.ctx.createGain();
-          this.dryGain.gain.value = 0.88;
-
-          this.wetGain = this.ctx.createGain();
-          this.wetGain.gain.value = 0.18;
-
-          this.reverbNode = this.ctx.createConvolver();
-          this.reverbNode.buffer = this.createSoundboardIR(1.15);
-
-          this.dryGain.connect(compressor);
-          this.wetGain.connect(this.reverbNode);
-          this.reverbNode.connect(compressor);
-          compressor.connect(this.masterGain);
-          this.masterGain.connect(this.ctx.destination);
-
-          this.noiseBuffer = this.createNoiseBuffer(0.06);
-          this.longNoiseBuffer = this.createNoiseBuffer(0.4);
-        }
-        if (this.ctx.state === 'suspended') {
-          this.ctx.resume();
-        }
-      }
-
-      createSoundboardIR(durationSec) {
-        const sr = this.ctx.sampleRate;
-        const len = Math.floor(sr * durationSec);
-        const buf = this.ctx.createBuffer(2, len, sr);
-        for (let ch = 0; ch < 2; ch++) {
-          const data = buf.getChannelData(ch);
-          for (let i = 0; i < len; i++) {
-            const t = i / len;
-            const env = Math.pow(1 - t, 3.2);
-            data[i] = (Math.random() * 2 - 1) * env * 0.45;
-          }
-        }
-        return buf;
-      }
-
-      createNoiseBuffer(durationSec) {
-        const sr = this.ctx.sampleRate;
-        const len = Math.floor(sr * durationSec);
-        const buf = this.ctx.createBuffer(1, len, sr);
-        const data = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) {
-          data[i] = Math.random() * 2 - 1;
-        }
-        return buf;
-      }
-
-      playNote(midi, velocity = 0.7, delaySec = 0) {
-        try {
-          this.ensureContext();
-          const now = this.ctx.currentTime + Math.max(0, delaySec);
-          const vel = Math.max(0.12, Math.min(1.0, velocity));
-
-          const f0 = 440 * Math.pow(2, (midi - 69) / 12);
-          const B = 0.00024 + Math.max(0, midi - 50) * 0.000014;
-          const baseDecay = Math.max(1.25, 3.1 - Math.max(0, midi - 55) * 0.075);
-
-          const filter = this.ctx.createBiquadFilter();
-          filter.type = 'lowpass';
-          const peakCutoff = 360 + Math.pow(vel, 1.85) * 6840;
-          const sustainCutoff = Math.max(280, peakCutoff * 0.34);
-          filter.frequency.setValueAtTime(peakCutoff, now);
-          filter.frequency.exponentialRampToValueAtTime(sustainCutoff, now + baseDecay * 0.65);
-          filter.Q.value = 0.9;
-
-          const noteGain = this.ctx.createGain();
-          const peakGain = 0.06 + Math.pow(vel, 2.0) * 0.50;
-          noteGain.gain.setValueAtTime(0.0001, now);
-          noteGain.gain.linearRampToValueAtTime(peakGain, now + 0.0045);
-          noteGain.gain.exponentialRampToValueAtTime(peakGain * 0.42, now + 0.22);
-          noteGain.gain.exponentialRampToValueAtTime(0.0001, now + baseDecay);
-
-          const harmonicWeights = [
-            1.0,
-            0.42 * (0.35 + 0.65 * vel),
-            0.22 * Math.pow(vel, 1.3),
-            0.11 * Math.pow(vel, 1.6),
-            0.055 * Math.pow(vel, 1.9)
-          ];
-
-          harmonicWeights.forEach((w, idx) => {
-            const n = idx + 1;
-            const osc = this.ctx.createOscillator();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(f0 * n * Math.sqrt(1 + B * n * n), now);
-
-            const hGain = this.ctx.createGain();
-            const hDecay = baseDecay / Math.pow(n, 0.72);
-            hGain.gain.setValueAtTime(w, now);
-            hGain.gain.exponentialRampToValueAtTime(0.0001, now + hDecay);
-
-            osc.connect(hGain);
-            hGain.connect(filter);
-            osc.start(now);
-            osc.stop(now + hDecay + 0.04);
-          });
-
-          const hammerSrc = this.ctx.createBufferSource();
-          hammerSrc.buffer = this.noiseBuffer;
-          const hammerBP = this.ctx.createBiquadFilter();
-          hammerBP.type = 'bandpass';
-          hammerBP.frequency.value = 700 + vel * 2100;
-          hammerBP.Q.value = 1.4;
-
-          const hammerGain = this.ctx.createGain();
-          const hPeak = Math.pow(vel, 1.7) * 0.22;
-          hammerGain.gain.setValueAtTime(Math.max(0.0001, hPeak), now);
-          hammerGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
-
-          hammerSrc.connect(hammerBP);
-          hammerBP.connect(hammerGain);
-          hammerGain.connect(noteGain);
-          hammerSrc.start(now);
-          hammerSrc.stop(now + 0.025);
-
-          filter.connect(noteGain);
-          noteGain.connect(this.dryGain);
-          noteGain.connect(this.wetGain);
-        } catch (e) {}
-      }
-
-      playChord(midiNotes, baseVelocity, touchXRatio, settings) {
-        const count = midiNotes.length;
-        const maxDelaySec = settings.microTimingMs / 1000;
-        const ml = settings.melodyLead / 100;
-        const velVar = settings.velocityVariance / 100;
-
-        let delays = [];
-        let vels = [];
-
-        for (let i = 0; i < count; i++) {
-          const randD = Math.random() * maxDelaySec;
-          const leadD = ((count - 1 - i) / Math.max(1, count - 1)) * maxDelaySec;
-          delays.push(randD * (1 - ml) + leadD * ml);
-
-          const randDelta = (Math.random() * 2 - 1) * velVar;
-          const leadBoost = (i === count - 1 ? 0.14 : (i === 0 ? 0.04 : -0.06)) * ml;
-          const xTilt = (touchXRatio - 0.5) * 0.30 * (i === count - 1 ? 1 : (i === 0 ? -1 : 0));
-          const v = Math.max(0.14, Math.min(1.0, baseVelocity * (1 + randDelta) + leadBoost + xTilt));
-          vels.push(v);
-        }
-
-        const minD = Math.min(...delays);
-        delays = delays.map(d => d - minD);
-
-        for (let i = 0; i < count; i++) {
-          this.playNote(midiNotes[i], vels[i], delays[i]);
-        }
-      }
-
-      // 答错提示音：柔和低沉无调性双敲（约 180ms）
-      playErrorSound() {
-        try {
-          this.ensureContext();
-          const now = this.ctx.currentTime;
-          [0, 0.095].forEach((offset, idx) => {
-            const t = now + offset;
-            const osc = this.ctx.createOscillator();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(idx === 0 ? 155 : 118, t);
-            osc.frequency.exponentialRampToValueAtTime(idx === 0 ? 96 : 74, t + 0.075);
-
-            const lp = this.ctx.createBiquadFilter();
-            lp.type = 'lowpass';
-            lp.frequency.value = 340;
-
-            const g = this.ctx.createGain();
-            g.gain.setValueAtTime(0.0001, t);
-            g.gain.linearRampToValueAtTime(0.24, t + 0.006);
-            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.082);
-
-            osc.connect(lp);
-            lp.connect(g);
-            g.connect(this.masterGain);
-            osc.start(t);
-            osc.stop(t + 0.09);
-          });
-        } catch (e) {}
-      }
-
-      // 合成自然温暖的鼓掌声（完全无调性，不干扰绝对音感记忆）
-      playApplause(startTime, durationSec, clapCount, gainScale = 0.22) {
-        for (let i = 0; i < clapCount; i++) {
-          const progress = i / Math.max(1, clapCount - 1);
-          const envWeight = Math.sin(Math.min(1, progress * 1.15) * Math.PI * 0.85) * (1 - progress * 0.45) + 0.15;
-          const t = startTime + Math.random() * durationSec;
-
-          const src = this.ctx.createBufferSource();
-          src.buffer = this.noiseBuffer;
-
-          const bp = this.ctx.createBiquadFilter();
-          bp.type = 'bandpass';
-          bp.frequency.value = 950 + Math.random() * 1450;
-          bp.Q.value = 1.6 + Math.random() * 1.4;
-
-          const g = this.ctx.createGain();
-          const peak = gainScale * envWeight * (0.55 + Math.random() * 0.55);
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.linearRampToValueAtTime(peak, t + 0.003);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.032 + Math.random() * 0.025);
-
-          src.connect(bp);
-          bp.connect(g);
-          g.connect(this.dryGain);
-          g.connect(this.wetGain);
-          src.start(t);
-          src.stop(t + 0.06);
-        }
-      }
-
-      // 礼花啵声 + 极高音区星尘闪耀（远离中音区训练频段）
-      playPopAndSparkle(startTime, sparkleCount, sparkleGain = 0.09) {
-        const popOsc = this.ctx.createOscillator();
-        popOsc.type = 'sine';
-        popOsc.frequency.setValueAtTime(220, startTime);
-        popOsc.frequency.exponentialRampToValueAtTime(680, startTime + 0.045);
-        const popGain = this.ctx.createGain();
-        popGain.gain.setValueAtTime(0.0001, startTime);
-        popGain.gain.linearRampToValueAtTime(0.22, startTime + 0.005);
-        popGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.075);
-        popOsc.connect(popGain);
-        popGain.connect(this.masterGain);
-        popOsc.start(startTime);
-        popOsc.stop(startTime + 0.085);
-
-        for (let i = 0; i < sparkleCount; i++) {
-          const t = startTime + 0.04 + i * 0.075 + Math.random() * 0.02;
-          const osc = this.ctx.createOscillator();
-          osc.type = 'sine';
-          const freq = 2350 + i * 260 + Math.random() * 140;
-          osc.frequency.setValueAtTime(freq, t);
-
-          const g = this.ctx.createGain();
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.linearRampToValueAtTime(sparkleGain, t + 0.008);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
-
-          osc.connect(g);
-          g.connect(this.wetGain);
-          g.connect(this.dryGain);
-          osc.start(t);
-          osc.stop(t + 0.35);
-        }
-      }
-
-      // 合成月亮（每 5 星）：清脆礼花啵声 + 星尘闪耀 + 1.2 秒欢快鼓掌
-      playCelebrationMoon() {
-        try {
-          this.ensureContext();
-          const now = this.ctx.currentTime;
-          this.playPopAndSparkle(now, 5, 0.085);
-          this.playApplause(now + 0.08, 1.15, 28, 0.20);
-        } catch (e) {}
-      }
-
-      // 合成太阳 / 皇冠（每 25 / 125 星）：烟花升空呼啸 + 双重礼花星光 + 2.0 秒热烈掌声
-      playCelebrationSun() {
-        try {
-          this.ensureContext();
-          const now = this.ctx.currentTime;
-
-          const whoosh = this.ctx.createBufferSource();
-          whoosh.buffer = this.longNoiseBuffer;
-          const wFilter = this.ctx.createBiquadFilter();
-          wFilter.type = 'bandpass';
-          wFilter.frequency.setValueAtTime(500, now);
-          wFilter.frequency.exponentialRampToValueAtTime(2600, now + 0.24);
-          wFilter.Q.value = 3.0;
-          const wGain = this.ctx.createGain();
-          wGain.gain.setValueAtTime(0.0001, now);
-          wGain.gain.linearRampToValueAtTime(0.14, now + 0.14);
-          wGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
-          whoosh.connect(wFilter);
-          wFilter.connect(wGain);
-          wGain.connect(this.masterGain);
-          whoosh.start(now);
-          whoosh.stop(now + 0.28);
-
-          this.playPopAndSparkle(now + 0.22, 8, 0.095);
-          this.playPopAndSparkle(now + 0.62, 7, 0.085);
-          this.playApplause(now + 0.25, 1.95, 58, 0.24);
-        } catch (e) {}
-      }
+  /* ==================== 3. 零卡顿 2 层 PeriodicWave 物理钢琴引擎（24 复音 + 自动 disconnect） ==================== */
+  class ProPianoEngine {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.bodyWave = null;
+      this.overtoneWave = null;
+      this.activeVoices = [];
+      this.maxVoices = 24;
     }
 
-    const piano = new PianoEngine();
+    ensureContext() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
 
-    // =========================================================
-    // 4. 全屏礼花与烟花粒子动画（月亮 / 太阳与皇冠）
-    // =========================================================
-    const confettiEngine = (function () {
-      const canvas = document.getElementById('confetti-canvas');
-      const ctx = canvas.getContext('2d');
-      let particles = [];
-      let rafId = null;
+        const real1 = new Float32Array([0, 0, 0, 0]);
+        const imag1 = new Float32Array([0, 1.0, 0.42, 0.14]);
+        this.bodyWave = this.ctx.createPeriodicWave(real1, imag1);
 
-      function resize() {
-        const dpr = window.devicePixelRatio || 1;
-        canvas.width = window.innerWidth * dpr;
-        canvas.height = window.innerHeight * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const real2 = new Float32Array([0, 0, 0, 0, 0, 0, 0]);
+        const imag2 = new Float32Array([0, 0, 0, 0.25, 0.16, 0.09, 0.05]);
+        this.overtoneWave = this.ctx.createPeriodicWave(real2, imag2);
+
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-12, this.ctx.currentTime);
+        comp.ratio.setValueAtTime(3.0, this.ctx.currentTime);
+
+        this.master = this.ctx.createGain();
+        this.master.gain.setValueAtTime(0.86, this.ctx.currentTime);
+        this.master.connect(comp);
+        comp.connect(this.ctx.destination);
       }
-      window.addEventListener('resize', resize);
-      resize();
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+    }
 
-      const MOON_COLORS = ['#6366F1', '#818CF8', '#A78BFA', '#38BDF8', '#FBBF24', '#FDE68A'];
-      const SUN_COLORS = ['#E63946', '#F4C430', '#2563EB', '#16A34A', '#F97316', '#EC4899', '#8B5CF6', '#F59E0B'];
+    updateVoiceBadge() {
+      const el = document.getElementById('voiceCountBadge');
+      if (el) el.textContent = `🔊 ${this.activeVoices.length}/${this.maxVoices}`;
+    }
 
-      function spawnBurst(cx, cy, count, palette, power = 1) {
-        for (let i = 0; i < count; i++) {
-          const angle = Math.random() * Math.PI * 2;
-          const speed = (3 + Math.random() * 7.5) * power;
-          particles.push({
-            x: cx,
-            y: cy,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - 3.5 * power,
-            size: 6 + Math.random() * 6,
-            color: palette[Math.floor(Math.random() * palette.length)],
-            rot: Math.random() * Math.PI * 2,
-            vrot: (Math.random() - 0.5) * 0.24,
-            isStar: Math.random() < 0.4,
-            life: 1.0,
-            decay: 0.0085 + Math.random() * 0.006
-          });
-        }
-        if (!rafId) loop();
+    midiToFreq(m) { return 440.0 * Math.pow(2, (m - 69) / 12); }
+
+    playNote(midi, delaySec = 0, velocity = 0.72, durationSec = 2.4) {
+      this.ensureContext();
+      if (!this.ctx || !this.master) return null;
+
+      while (this.activeVoices.length >= this.maxVoices) {
+        const oldest = this.activeVoices.shift();
+        oldest.releaseFast();
       }
 
-      function drawStar(x, y, r, rot, color, alpha) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(rot);
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        for (let i = 0; i < 5; i++) {
-          const a = (i * 4 * Math.PI) / 5 - Math.PI / 2;
-          const px = Math.cos(a) * r;
-          const py = Math.sin(a) * r;
-          i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
+      const now = this.ctx.currentTime + delaySec;
+      const f0 = this.midiToFreq(midi);
 
-      function loop() {
-        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-        for (let i = particles.length - 1; i >= 0; i--) {
-          const p = particles[i];
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vy += 0.18;
-          p.vx *= 0.985;
-          p.rot += p.vrot;
-          p.life -= p.decay;
+      const osc1 = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const g2 = this.ctx.createGain();
+      const filter = this.ctx.createBiquadFilter();
+      const env = this.ctx.createGain();
 
-          if (p.life <= 0) {
-            particles.splice(i, 1);
-            continue;
-          }
+      osc1.setPeriodicWave(this.bodyWave);
+      osc2.setPeriodicWave(this.overtoneWave);
+      osc1.frequency.setValueAtTime(f0, now);
+      osc2.frequency.setValueAtTime(f0, now);
 
-          if (p.isStar) {
-            drawStar(p.x, p.y, p.size * 0.8, p.rot, p.color, p.life);
-          } else {
-            ctx.save();
-            ctx.translate(p.x, p.y);
-            ctx.rotate(p.rot);
-            ctx.globalAlpha = p.life;
-            ctx.fillStyle = p.color;
-            ctx.fillRect(-p.size / 2, -p.size * 0.32, p.size, p.size * 0.64);
-            ctx.restore();
-          }
-        }
+      g2.gain.setValueAtTime(0.45 * velocity, now);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(950 + velocity * 3400, now);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(260, f0 * 1.45), now + durationSec * 0.85);
 
-        if (particles.length > 0) {
-          rafId = requestAnimationFrame(loop);
-        } else {
-          rafId = null;
-          ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-        }
-      }
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(0.32 * velocity, now + 0.007);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
 
-      return {
-        celebrateMoon() {
-          const w = window.innerWidth, h = window.innerHeight;
-          spawnBurst(w * 0.5, h * 0.42, 60, MOON_COLORS, 1.05);
+      osc1.connect(filter);
+      osc2.connect(g2);
+      g2.connect(filter);
+      filter.connect(env);
+      env.connect(this.master);
+
+      const voice = {
+        cleaned: false,
+        releaseFast: () => {
+          if (voice.cleaned) return;
+          const t = this.ctx.currentTime;
+          try {
+            env.gain.cancelScheduledValues(t);
+            env.gain.setValueAtTime(Math.max(0.0001, env.gain.value), t);
+            env.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+            osc1.stop(t + 0.11);
+            osc2.stop(t + 0.11);
+          } catch (_) {}
+          setTimeout(() => voice.cleanup(), 140);
         },
-        celebrateSun() {
-          const w = window.innerWidth, h = window.innerHeight;
-          spawnBurst(w * 0.5, h * 0.35, 75, SUN_COLORS, 1.28);
-          setTimeout(() => spawnBurst(w * 0.25, h * 0.45, 48, SUN_COLORS, 1.08), 320);
-          setTimeout(() => spawnBurst(w * 0.75, h * 0.45, 48, SUN_COLORS, 1.08), 560);
+        cleanup: () => {
+          if (voice.cleaned) return;
+          voice.cleaned = true;
+          try { osc1.disconnect(); osc2.disconnect(); g2.disconnect(); filter.disconnect(); env.disconnect(); } catch (_) {}
+          const idx = this.activeVoices.indexOf(voice);
+          if (idx >= 0) this.activeVoices.splice(idx, 1);
+          this.updateVoiceBadge();
         }
       };
-    })();
 
-    // =========================================================
-    // 5. 陀螺仪 + 加速度计体感敲击力度管理
-    // =========================================================
-    const motionState = {
-      enabled: false,
-      peakImpulse: 0
-    };
-
-    function onDeviceMotion(e) {
-      if (!motionState.enabled) return;
-      const acc = e.acceleration || {};
-      const rot = e.rotationRate || {};
-      const ax = acc.x || 0, ay = acc.y || 0, az = acc.z || 0;
-      const ra = rot.alpha || 0, rb = rot.beta || 0, rg = rot.gamma || 0;
-      const linMag = Math.sqrt(ax * ax + ay * ay + az * az);
-      const rotMag = Math.sqrt(ra * ra + rb * rb + rg * rg) * 0.008;
-      const impulse = linMag + rotMag;
-      motionState.peakImpulse = Math.max(motionState.peakImpulse * 0.82, impulse);
+      this.activeVoices.push(voice);
+      this.updateVoiceBadge();
+      osc1.onended = () => voice.cleanup();
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + durationSec + 0.05);
+      osc2.stop(now + durationSec + 0.05);
+      return voice;
     }
 
-    async function toggleMotionSensor() {
-      const btn = document.getElementById('btn-motion');
-      if (motionState.enabled) {
-        motionState.enabled = false;
-        window.removeEventListener('devicemotion', onDeviceMotion);
-        btn.classList.remove('motion-on');
-        btn.textContent = '📱 体感力度';
-        return;
-      }
-
-      try {
-        if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-          const res = await DeviceMotionEvent.requestPermission();
-          if (res !== 'granted') {
-            showToast('未授予体感权限');
-            return;
-          }
-        }
-        motionState.enabled = true;
-        window.addEventListener('devicemotion', onDeviceMotion, { passive: true });
-        btn.classList.add('motion-on');
-        btn.textContent = '📱 体感已开启';
-        showToast('体感力度已开启');
-      } catch (err) {
-        showToast('请通过 HTTPS 网址开启体感');
-      }
-    }
-
-    function velocityToLabel(v) {
-      if (v < 0.32) return 'pp';
-      if (v < 0.50) return 'p';
-      if (v < 0.68) return 'mf';
-      if (v < 0.85) return 'f';
-      return 'ff';
-    }
-
-    function computeTouchDynamics(e, rect) {
-      const xRatio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
-      const yRatio = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
-
-      const area = (e.width || 18) * (e.height || 18);
-      const areaBoost = Math.max(0, Math.min(0.22, (area - 250) / 3600));
-      const touchVel = Math.max(0.16, Math.min(1.0, 0.22 + yRatio * 0.68 + areaBoost));
-
-      let impulse = 0;
-      let finalVel = touchVel;
-
-      if (motionState.enabled) {
-        impulse = motionState.peakImpulse;
-        motionState.peakImpulse = 0;
-        const motionVel = Math.max(0.15, Math.min(1.0, (impulse / 4.2) * state.settings.motionSensitivity));
-        finalVel = impulse > 0.28 ? (motionVel * 0.68 + touchVel * 0.32) : touchVel;
-      }
-
-      finalVel = Math.max(0.15, Math.min(1.0, finalVel));
-      const dynLabel = velocityToLabel(finalVel);
-
-      document.getElementById('top-dyn-label').textContent = dynLabel;
-      document.getElementById('mon-dyn').textContent = dynLabel;
-      document.getElementById('mon-xy').textContent = `X ${Math.round(xRatio * 100)}% · Y ${Math.round(yRatio * 100)}%`;
-      document.getElementById('mon-imp').textContent = `冲量 ${impulse.toFixed(2)}`;
-
-      return { xRatio, yRatio, velocity: finalVel, dynLabel };
-    }
-
-    // =========================================================
-    // 6. 应用状态与定时器清理
-    // =========================================================
-    const DEFAULT_SETTINGS = {
-      microTimingMs: 20,
-      velocityVariance: 25,
-      melodyLead: 0,
-      motionSensitivity: 1.5
-    };
-
-    const state = {
-      mode: 'free', // 'free' | 'quiz' | 'breakdown'
-      step: 3,
-      showNotes: false,
-      autoNext: true,
-      toolbarOpen: false, // 三模式默认全部收起，点击 ⚙️ 展开
-      settings: { ...DEFAULT_SETTINGS },
-      selectedBreakdownId: 1,
-      quizTarget: null,
-      quizAnswered: false,
-      quizHadMistake: false,
-      quizLocked: false,
-      stars: 0, // 总星数：首次答对 +1，答错 -2（最低 0，不清零）
-      lastQuizId: null,
-      repeatCount: 0,
-      scheduledTimers: [],
-      toastTimers: []
-    };
-
-    function clearScheduledAudio() {
-      state.scheduledTimers.forEach(id => clearTimeout(id));
-      state.scheduledTimers = [];
-      setQuizLocked(false);
-    }
-
-    function scheduleTask(fn, delayMs) {
-      const id = setTimeout(() => {
-        state.scheduledTimers = state.scheduledTimers.filter(t => t !== id);
-        fn();
-      }, delayMs);
-      state.scheduledTimers.push(id);
-    }
-
-    function setQuizLocked(locked) {
-      state.quizLocked = locked;
-      const grid = document.getElementById('chord-grid');
-      if (grid) grid.classList.toggle('locked', locked);
-    }
-
-    // =========================================================
-    // 7. 视觉反馈：局部光晕、力度徽章、水彩扩散、淡出提示、QQ 进阶勋章条
-    // =========================================================
-    function spawnTouchGlow(tileEl, x, y, velocity) {
-      const glow = document.createElement('span');
-      glow.className = 'touch-glow';
-      const size = 70 + velocity * 110;
-      glow.style.width = `${size}px`;
-      glow.style.height = `${size}px`;
-      glow.style.left = `${x}px`;
-      glow.style.top = `${y}px`;
-      tileEl.appendChild(glow);
-      setTimeout(() => glow.remove(), 480);
-    }
-
-    function spawnVelBadge(clientX, clientY, label) {
-      const b = document.createElement('div');
-      b.className = 'vel-badge';
-      b.textContent = label;
-      b.style.left = `${clientX}px`;
-      b.style.top = `${clientY}px`;
-      document.body.appendChild(b);
-      setTimeout(() => b.remove(), 680);
-    }
-
-    function triggerWatercolor(color, clientX, clientY) {
-      const layer = document.getElementById('watercolor-layer');
-      const wave = document.createElement('div');
-      wave.className = 'watercolor-wave';
-      const maxDim = Math.max(window.innerWidth, window.innerHeight);
-      wave.style.width = `${maxDim}px`;
-      wave.style.height = `${maxDim}px`;
-      wave.style.left = `${clientX}px`;
-      wave.style.top = `${clientY}px`;
-      wave.style.background = `radial-gradient(circle, ${color} 0%, ${color}99 45%, transparent 72%)`;
-      layer.appendChild(wave);
-      setTimeout(() => wave.remove(), 980);
-    }
-
-    function showToast(text, options = {}) {
-      const el = document.getElementById('feedback-toast');
-      state.toastTimers.forEach(t => clearTimeout(t));
-      state.toastTimers = [];
-      el.classList.remove('fade-out', 'celebrate-moon', 'celebrate-sun');
-      if (options.type === 'moon') el.classList.add('celebrate-moon');
-      if (options.type === 'sun') el.classList.add('celebrate-sun');
-      el.textContent = text;
-      el.classList.add('show');
-
-      const holdMs = options.holdMs || 380;
-      state.toastTimers.push(setTimeout(() => {
-        el.classList.remove('show');
-        el.classList.add('fade-out');
-      }, holdMs));
-    }
-
-    // 扣星时触发勋章条轻晃与右侧徽章短暂泛红
-    function triggerPenaltyVisual() {
-      const bar = document.getElementById('streak-bar');
-      const badge = document.getElementById('streak-badge');
-      bar.classList.remove('shake');
-      badge.classList.remove('penalty');
-      void bar.offsetWidth; // 强制重排以重新触发动画
-      bar.classList.add('shake');
-      badge.classList.add('penalty');
-
-      setTimeout(() => bar.classList.remove('shake'), 420);
-      setTimeout(() => badge.classList.remove('penalty'), 680);
-    }
-
-    // QQ 式 5 进制分解：125 = 1👑, 25 = 1☀️, 5 = 1🌙, 余数 = ⭐
-    function renderStreakBar(eventType = 'none') {
-      const trackEl = document.getElementById('medal-track');
-      const badgeEl = document.getElementById('streak-badge');
-
-      const crowns = Math.floor(state.stars / 125);
-      const remAfterCrowns = state.stars % 125;
-      const suns = Math.floor(remAfterCrowns / 25);
-      const remAfterSuns = remAfterCrowns % 25;
-      const moons = Math.floor(remAfterSuns / 5);
-      const remStars = remAfterSuns % 5;
-
-      trackEl.innerHTML = '';
-
-      const hasMedals = crowns > 0 || suns > 0 || moons > 0;
-      if (hasMedals) {
-        const medalsGroup = document.createElement('div');
-        medalsGroup.className = 'medals-group';
-
-        for (let i = 0; i < crowns; i++) {
-          const sp = document.createElement('span');
-          sp.className = 'medal-icon';
-          sp.textContent = '👑';
-          if (eventType === 'crown' && i === crowns - 1) sp.classList.add('pop');
-          medalsGroup.appendChild(sp);
-        }
-        for (let i = 0; i < suns; i++) {
-          const sp = document.createElement('span');
-          sp.className = 'medal-icon';
-          sp.textContent = '☀️';
-          if (eventType === 'sun' && i === suns - 1) sp.classList.add('pop');
-          medalsGroup.appendChild(sp);
-        }
-        for (let i = 0; i < moons; i++) {
-          const sp = document.createElement('span');
-          sp.className = 'medal-icon';
-          sp.textContent = '🌙';
-          if (eventType === 'moon' && i === moons - 1) sp.classList.add('pop');
-          medalsGroup.appendChild(sp);
-        }
-
-        trackEl.appendChild(medalsGroup);
-
-        const div = document.createElement('span');
-        div.className = 'star-divider';
-        trackEl.appendChild(div);
-      }
-
-      // 5 颗星星进度槽（通往下一颗月亮）
-      const starSlots = document.createElement('div');
-      starSlots.className = 'star-slots';
-      for (let i = 1; i <= 5; i++) {
-        const s = document.createElement('span');
-        s.className = 'star-slot';
-        s.textContent = '⭐';
-        if (i <= remStars) {
-          s.classList.add('lit');
-          if (eventType === 'star' && i === remStars) s.classList.add('pop');
-        }
-        starSlots.appendChild(s);
-      }
-      trackEl.appendChild(starSlots);
-
-      badgeEl.textContent = `⭐ ${state.stars}`;
-      badgeEl.classList.toggle('zero', state.stars === 0);
-    }
-
-    // =========================================================
-    // 8. 渲染界面与工具栏折叠控制
-    // =========================================================
-    function getActiveChords() {
-      return CHORDS.slice(0, state.step);
-    }
-
-    function updateToolbarVisibility() {
-      const toolbar = document.getElementById('toolbar');
-      const gearBtn = document.getElementById('btn-gear');
-      const settingsPanel = document.getElementById('settings-panel');
-      const settingsBtn = document.getElementById('btn-settings');
-      const autoNextBtn = document.getElementById('btn-autonext');
-      const streakBar = document.getElementById('streak-bar');
-
-      const isQuiz = state.mode === 'quiz';
-
-      gearBtn.classList.toggle('active', state.toolbarOpen);
-      toolbar.classList.toggle('hidden', !state.toolbarOpen);
-      autoNextBtn.classList.toggle('hidden', !isQuiz);
-      streakBar.classList.toggle('visible', isQuiz);
-
-      if (!state.toolbarOpen) {
-        settingsPanel.classList.remove('open');
-        settingsBtn.classList.remove('active');
-      }
-    }
-
-    function renderGrid() {
-      const grid = document.getElementById('chord-grid');
-      const list = getActiveChords();
-      const cols = list.length <= 3 ? 1 : (list.length <= 6 ? 2 : 3);
-      grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
-      grid.innerHTML = '';
-
-      list.forEach(chord => {
-        const btn = document.createElement('button');
-        btn.className = 'chord-tile';
-        if (state.mode === 'breakdown' && state.selectedBreakdownId === chord.id) {
-          btn.classList.add('selected');
-        }
-        btn.style.background = chord.bg;
-        btn.style.color = chord.fg;
-        btn.dataset.id = chord.id;
-
-        const nameEl = document.createElement('div');
-        nameEl.className = 'chord-name';
-        nameEl.textContent = chord.name;
-        btn.appendChild(nameEl);
-
-        if (state.showNotes) {
-          const subEl = document.createElement('div');
-          subEl.className = 'chord-notes-sub';
-          subEl.textContent = chord.labels.join(' · ');
-          btn.appendChild(subEl);
-        }
-
-        btn.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
-          if (state.mode === 'quiz' && state.quizLocked) return;
-
-          const rect = btn.getBoundingClientRect();
-          const handlePress = () => {
-            if (state.mode === 'quiz' && state.quizLocked) return;
-            const dyn = computeTouchDynamics(e, rect);
-            const depth = 0.94 + (1 - dyn.velocity) * 0.04;
-            btn.style.transform = `scale(${depth.toFixed(3)})`;
-            setTimeout(() => { btn.style.transform = ''; }, 130);
-            handleTileAction(chord, btn, e, rect, dyn);
-          };
-
-          if (motionState.enabled) {
-            setTimeout(handlePress, 18);
-          } else {
-            handlePress();
-          }
-        });
-
-        grid.appendChild(btn);
+    playChord(midiArray, baseVel = 0.72, durationSec = 2.4) {
+      this.ensureContext();
+      const sorted = [...midiArray].sort((a, b) => a - b);
+      sorted.forEach((m, i) => {
+        this.playNote(m, i * 0.004, Math.min(1, baseVel + (i === sorted.length - 1 ? 0.03 : 0)), durationSec);
       });
     }
 
-    function renderBreakdownPanel() {
-      const active = getActiveChords();
-      let chord = active.find(c => c.id === state.selectedBreakdownId);
-      if (!chord) {
-        chord = active[0];
-        state.selectedBreakdownId = chord.id;
+    // 欢呼鼓掌 + 闪亮号角庆祝音效（所有节点播放后自动 disconnect 回收，零卡顿）
+    playCelebration(level = 'moon') {
+      this.ensureContext();
+      if (!this.ctx || !this.master) return;
+
+      const now = this.ctx.currentTime;
+      const fanfare = level === 'crown'
+        ? [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98]
+        : level === 'sun'
+          ? [523.25, 659.25, 783.99, 1046.50, 1318.51]
+          : [523.25, 659.25, 783.99, 1046.50];
+
+      // 明亮上行琶音欢呼
+      fanfare.forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const start = now + i * 0.075;
+        const dur = i === fanfare.length - 1 ? 0.65 : 0.28;
+        osc.type = i === fanfare.length - 1 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(0.20, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.connect(gain);
+        gain.connect(this.master);
+        osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
+        osc.start(start);
+        osc.stop(start + dur + 0.02);
+      });
+
+      // 轻量级清脆鼓掌噪声
+      const clapCount = level === 'crown' ? 14 : level === 'sun' ? 10 : 7;
+      const bufSize = Math.floor(this.ctx.sampleRate * 0.06);
+      const noiseBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+
+      for (let i = 0; i < clapCount; i++) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = noiseBuf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1100 + Math.random() * 900, now);
+        bp.Q.setValueAtTime(1.4, now);
+        const cg = this.ctx.createGain();
+        const t0 = now + 0.12 + i * 0.085 + Math.random() * 0.03;
+        cg.gain.setValueAtTime(0.0001, t0);
+        cg.gain.linearRampToValueAtTime(0.14 + Math.random() * 0.08, t0 + 0.006);
+        cg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.055);
+        src.connect(bp);
+        bp.connect(cg);
+        cg.connect(this.master);
+        src.onended = () => { try { src.disconnect(); bp.disconnect(); cg.disconnect(); } catch (_) {} };
+        src.start(t0);
+        src.stop(t0 + 0.06);
       }
+    }
 
-      document.getElementById('bd-dot').style.background = chord.bg;
-      document.getElementById('bd-title').textContent = `${chord.name} 和弦分解`;
-
-      const container = document.getElementById('bd-notes');
-      container.innerHTML = '';
-
-      chord.midi.forEach((midi, idx) => {
-        const nBtn = document.createElement('button');
-        nBtn.className = 'bd-note-btn';
-        nBtn.id = `bd-note-${idx}`;
-        nBtn.textContent = chord.labels[idx];
-        nBtn.style.background = `${chord.bg}26`;
-        nBtn.style.color = '#111827';
-        nBtn.style.borderColor = `${chord.bg}55`;
-
-        nBtn.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
-          const rect = nBtn.getBoundingClientRect();
-          const fire = () => {
-            const dyn = computeTouchDynamics(e, rect);
-            piano.playNote(midi, dyn.velocity, 0);
-            flashBreakdownNote(idx, chord);
-            spawnVelBadge(e.clientX, e.clientY, dyn.dynLabel);
-          };
-          motionState.enabled ? setTimeout(fire, 18) : fire();
-        });
-
-        container.appendChild(nBtn);
+    // 柔和的答错提示音（低音下行两音，播放后自动 disconnect 回收）
+    playWrong() {
+      this.ensureContext();
+      if (!this.ctx || !this.master) return;
+      const now = this.ctx.currentTime;
+      const notes = [246.94, 196.00]; // B3 -> G3
+      notes.forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const start = now + i * 0.12;
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, start);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.94, start + 0.22);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(0.24, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.26);
+        osc.connect(gain);
+        gain.connect(this.master);
+        osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
+        osc.start(start);
+        osc.stop(start + 0.28);
       });
     }
+  }
 
-    function flashBreakdownNote(idx, chord) {
-      const el = document.getElementById(`bd-note-${idx}`);
-      if (!el) return;
-      el.classList.add('lit');
-      el.style.background = chord.bg;
-      el.style.color = chord.fg;
-      setTimeout(() => {
-        if (!el) return;
-        el.classList.remove('lit');
-        el.style.background = `${chord.bg}26`;
-        el.style.color = '#111827';
-      }, 300);
+  const piano = new ProPianoEngine();
+
+  /* ==================== 4. 应用状态 ==================== */
+  const state = {
+    lang: 'zh',
+    stage: 3,
+    mode: 'free',          // 'free' | 'quiz' | 'decomp' | 'single' | 'octave' | 'poly'
+    settingsOpen: false,
+    vibrationOn: true,
+    stars: 0,
+    decompSelectedId: 'C',
+
+    // 盲听通用状态
+    quizTargetId: null,
+    quizPlayed: false,
+    quizWaitingNext: false,
+    cooldownUntil: 0,
+
+    // 钢琴进阶模式状态
+    pianoSubMode: 'quiz',  // 'free' | 'quiz'
+    octavePreset: '3-5',   // '3-5' | '2-6' | '2&6'
+    polyCount: 2,
+    polyWhiteOnly: true,
+    targetMidis: [],
+    selectedMidis: [],
+    timers: []
+  };
+
+  let cats = [];
+  let rafId = null;
+  let lastFrameTime = 0;
+
+  const t = (k) => I18N[state.lang][k];
+  const clearTimers = () => { state.timers.forEach(id => clearTimeout(id)); state.timers = []; };
+  const getActiveChords = () => EGUCHI_14.slice(0, state.stage);
+
+  function triggerHaptic(pattern) {
+    if (!state.vibrationOn) return;
+    try { if (navigator && navigator.vibrate) navigator.vibrate(pattern); } catch (_) {}
+  }
+
+  /* ==================== 5. QQ 式 5 进制勋章条 ==================== */
+  function renderMedals() {
+    let rem = Math.max(0, state.stars);
+    const crowns = Math.floor(rem / 125); rem %= 125;
+    const suns = Math.floor(rem / 25); rem %= 25;
+    const moons = Math.floor(rem / 5); rem %= 5;
+    const stars = rem;
+    const left = document.getElementById('medalLeft');
+    const right = document.getElementById('medalRight');
+    if (left) {
+      left.textContent = '👑'.repeat(Math.min(crowns, 5)) + '☀️'.repeat(suns) + '🌙'.repeat(moons) + '⭐'.repeat(stars);
+    }
+    if (right) right.textContent = `${state.stars} ★`;
+  }
+
+  // 答对加星并检测是否触发 5/25/125 勋章升级欢呼
+  function awardStarWithCelebration() {
+    const prev = state.stars;
+    state.stars += 1;
+    renderMedals();
+
+    if (Math.floor(state.stars / 125) > Math.floor(prev / 125)) {
+      piano.playCelebration('crown');
+      triggerHaptic([60, 40, 80, 40, 120]);
+      return '👑 皇冠升级！太厉害啦！';
+    }
+    if (Math.floor(state.stars / 25) > Math.floor(prev / 25)) {
+      piano.playCelebration('sun');
+      triggerHaptic([50, 35, 70, 35, 90]);
+      return '☀️ 太阳升级！棒极了！';
+    }
+    if (Math.floor(state.stars / 5) > Math.floor(prev / 5)) {
+      piano.playCelebration('moon');
+      triggerHaptic([40, 30, 60]);
+      return '🌙 月亮升级！继续加油！';
+    }
+    return '';
+  }
+
+  /* ==================== 6. 治愈系软萌猫咪 SVG 渲染（正面 & 侧面双视角） ==================== */
+  function buildFullCatCharacterSVG(chord, mood = 'normal', viewAngle = 'front') {
+    const fur = chord.bg;
+    const isLight = ['#FDD835', '#9CCC65', '#FFCC80', '#CE93D8', '#4FC3F7'].includes(fur);
+    const strokeCol = isLight ? '#8C6D46' : '#5D4037';
+    const ink = '#3D312E';
+    const bellyFill = '#FFF8F0';
+    const innerEar = '#FFD1DC';
+    const blushFill = '#FFA7B6';
+    const noseFill = '#FF8FA3';
+
+    if (viewAngle === 'side') {
+      let sideEye = '';
+      if (mood === 'sad') {
+        sideEye = `<path d="M 109 55 L 119 59 L 109 63" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 119 63 C 122 68, 123 72, 119 74 C 115 72, 116 68, 119 63 Z" fill="#7DD3FC"/>`;
+      } else if (mood === 'happy' || mood === 'cheer') {
+        sideEye = `<path d="M 109 60 Q 115 52 121 60" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>`;
+      } else {
+        sideEye = `<circle cx="115" cy="59" r="5.6" fill="#2D2424"/><circle cx="117" cy="57" r="2.1" fill="#FFFFFF"/>`;
+      }
+
+      return `<svg class="cat-svg" viewBox="0 0 160 156" aria-hidden="true">
+        <g class="cat-body-group"><g class="cat-flip-group">
+          <path class="cat-tail" d="M 38 96 C 16 86, 12 62, 26 56 C 34 52, 38 62, 32 72 C 28 79, 34 86, 44 91 Z" fill="${fur}" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
+          <g class="cat-paw-right">
+            <rect x="44" y="106" width="14" height="24" rx="7" fill="${fur}" stroke="${strokeCol}" stroke-width="2"/>
+            <rect x="86" y="106" width="14" height="24" rx="7" fill="${fur}" stroke="${strokeCol}" stroke-width="2"/>
+          </g>
+          <ellipse cx="74" cy="96" rx="40" ry="20" fill="${fur}" stroke="${strokeCol}" stroke-width="2.2"/>
+          <ellipse cx="74" cy="103" rx="26" ry="10" fill="${bellyFill}" opacity="0.9"/>
+          <g class="cat-paw-left">
+            <rect x="52" y="108" width="14" height="25" rx="7" fill="${fur}" stroke="${strokeCol}" stroke-width="2"/>
+            <rect x="94" y="108" width="14" height="25" rx="7" fill="${fur}" stroke="${strokeCol}" stroke-width="2"/>
+          </g>
+          <g class="cat-ear-l">
+            <path d="M 96 46 C 94 26, 104 18, 113 28 L 118 42 Z" fill="${fur}" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M 101 42 C 100 31, 106 26, 111 32 L 114 40 Z" fill="${innerEar}"/>
+          </g>
+          <ellipse cx="111" cy="61" rx="26" ry="22" fill="${fur}" stroke="${strokeCol}" stroke-width="2.2"/>
+          <ellipse cx="109" cy="46" rx="11" ry="4" fill="#FFFFFF" opacity="0.25"/>
+          <path d="M 128 63 L 142 60 M 129 68 L 143 69" stroke="${strokeCol}" stroke-width="1.6" stroke-linecap="round"/>
+          <ellipse cx="122" cy="68" rx="6.5" ry="4" fill="${blushFill}" opacity="0.72"/>
+          <ellipse cx="135" cy="63" rx="3.2" ry="2.4" fill="${noseFill}"/>
+          ${sideEye}
+        </g></g></svg>`;
     }
 
-    // =========================================================
-    // 9. 核心交互逻辑（防乱点冷静期 + 答错扣 2 星不清零 + QQ 5进制合成）
-    // =========================================================
-    function handleTileAction(chord, btn, e, rect, dyn) {
-      const localX = e.clientX - rect.left;
-      const localY = e.clientY - rect.top;
+    let faceFeatures = '';
+    if (mood === 'scruff') {
+      faceFeatures = `<circle cx="60" cy="60" r="8" fill="#FFFFFF" stroke="${strokeCol}" stroke-width="1.8"/><circle cx="59" cy="60" r="3" fill="#2D2424"/>
+        <circle cx="100" cy="60" r="8" fill="#FFFFFF" stroke="${strokeCol}" stroke-width="1.8"/><circle cx="101" cy="60" r="3" fill="#2D2424"/>
+        <ellipse cx="80" cy="72" rx="3.8" ry="4.5" fill="${noseFill}" stroke="${ink}" stroke-width="1.4"/>
+        <path d="M 121 38 Q 127 30 133 38 Q 133 44 127 46 L 127 49" fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/><circle cx="127" cy="54" r="2" fill="#F59E0B"/>`;
+    } else if (mood === 'cheer') {
+      faceFeatures = `<path d="M 52 62 Q 60 51 68 62" fill="none" stroke="${ink}" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M 92 62 Q 100 51 108 62" fill="none" stroke="${ink}" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M 73 69 Q 80 80 87 69 Z" fill="#FF9EB5" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M 24 31 L 27.5 23 L 31 31 L 39 34.5 L 31 38 L 27.5 46 L 24 38 L 16 34.5 Z" fill="#FBBF24"/>
+        <path d="M 128 28 L 130.5 22 L 133 28 L 139 30.5 L 133 33 L 130.5 39 L 128 33 L 122 30.5 Z" fill="#FBBF24"/>`;
+    } else if (mood === 'happy') {
+      faceFeatures = `<path d="M 52 61 Q 60 52 68 61" fill="none" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M 92 61 Q 100 52 108 61" fill="none" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M 73 68 Q 80 75 87 68" fill="#FF9EB5" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="122" y="42" font-size="16" fill="#F59E0B" font-weight="900">♪</text>`;
+    } else if (mood === 'sad') {
+      faceFeatures = `<path d="M 53 56 L 65 61 L 53 66" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 107 56 L 95 61 L 107 66" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 72 74 Q 80 68 88 74" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M 118 54 C 122 60, 123 65, 118 67 C 113 65, 114 60, 118 54 Z" fill="#7DD3FC"/>`;
+    } else {
+      faceFeatures = `<circle cx="60" cy="60" r="7.2" fill="#2D2424"/><circle cx="57.5" cy="57.2" r="2.9" fill="#FFFFFF"/><circle cx="62.5" cy="62.5" r="1.4" fill="#FFFFFF"/>
+        <circle cx="100" cy="60" r="7.2" fill="#2D2424"/><circle cx="97.5" cy="57.2" r="2.9" fill="#FFFFFF"/><circle cx="102.5" cy="62.5" r="1.4" fill="#FFFFFF"/>
+        <path d="M 71 69 Q 75.5 74.5 80 69.5 Q 84.5 74.5 89 69" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
+    }
 
-      if (state.mode === 'free') {
-        piano.playChord(chord.midi, dyn.velocity, dyn.xRatio, state.settings);
-        spawnTouchGlow(btn, localX, localY, dyn.velocity);
-        spawnVelBadge(e.clientX, e.clientY, dyn.dynLabel);
-        return;
-      }
+    return `<svg class="cat-svg" viewBox="0 0 160 156" aria-hidden="true">
+      <g class="cat-body-group"><g class="cat-flip-group">
+        <path class="cat-tail" d="M 112 112 C 138 106, 144 78, 130 68 C 122 62, 115 70, 120 80 C 123 87, 118 98, 108 104 Z" fill="${fur}" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
+        <ellipse cx="80" cy="108" rx="37" ry="27" fill="${fur}" stroke="${strokeCol}" stroke-width="2.2"/>
+        <ellipse cx="80" cy="112" rx="25" ry="18" fill="${bellyFill}" opacity="0.92"/>
+        <g class="cat-ear-l"><path d="M 38 52 C 34 26, 46 14, 58 23 C 65 28, 70 36, 72 42 Z" fill="${fur}" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/><path d="M 44 47 C 42 32, 49 24, 56 30 C 60 33, 62 38, 63 42 Z" fill="${innerEar}"/></g>
+        <g class="cat-ear-r"><path d="M 122 52 C 126 26, 114 14, 102 23 C 95 28, 90 36, 88 42 Z" fill="${fur}" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/><path d="M 116 47 C 118 32, 111 24, 104 30 C 100 33, 98 38, 97 42 Z" fill="${innerEar}"/></g>
+        <ellipse cx="80" cy="59" rx="46" ry="30" fill="${fur}" stroke="${strokeCol}" stroke-width="2.2"/>
+        <ellipse cx="80" cy="36" rx="18" ry="5" fill="#FFFFFF" opacity="0.26"/>
+        <path d="M 22 58 L 36 60 M 20 65 L 36 65" stroke="${strokeCol}" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M 138 58 L 124 60 M 140 65 L 124 65" stroke="${strokeCol}" stroke-width="1.8" stroke-linecap="round"/>
+        <ellipse cx="47" cy="68" rx="8.5" ry="5" fill="${blushFill}" opacity="${mood === 'happy' || mood === 'cheer' ? '0.9' : '0.68'}"/>
+        <ellipse cx="113" cy="68" rx="8.5" ry="5" fill="${blushFill}" opacity="${mood === 'happy' || mood === 'cheer' ? '0.9' : '0.68'}"/>
+        <ellipse cx="80" cy="64" rx="3.8" ry="2.6" fill="${noseFill}"/>
+        ${faceFeatures}
+      </g>
+      <g class="cat-paw-left"><ellipse cx="52" cy="133" rx="11.5" ry="8.5" fill="${fur}" stroke="${strokeCol}" stroke-width="2"/><ellipse cx="52" cy="134" rx="5.5" ry="3.6" fill="#FFE8EE"/></g>
+      <g class="cat-paw-right"><ellipse cx="108" cy="133" rx="11.5" ry="8.5" fill="${fur}" stroke="${strokeCol}" stroke-width="2"/><ellipse cx="108" cy="134" rx="5.5" ry="3.6" fill="#FFE8EE"/></g>
+      </g></svg>`;
+  }
 
-      if (state.mode === 'breakdown') {
-        clearScheduledAudio();
-        state.selectedBreakdownId = chord.id;
-        piano.playChord(chord.midi, dyn.velocity, dyn.xRatio, state.settings);
-        spawnTouchGlow(btn, localX, localY, dyn.velocity);
-        spawnVelBadge(e.clientX, e.clientY, dyn.dynLabel);
-        renderBreakdownPanel();
-        document.querySelectorAll('.chord-tile').forEach(el => {
-          el.classList.toggle('selected', Number(el.dataset.id) === chord.id);
-        });
-        return;
-      }
+  /* ==================== 7. 猫猫舞台与物理动画 ==================== */
+  function spawnDustPuff(x, y) {
+    const meadow = document.getElementById('catMeadow');
+    if (!meadow) return;
+    const p = document.createElement('div');
+    p.className = 'dust-puff';
+    p.style.left = `${x}px`; p.style.top = `${y}px`;
+    meadow.appendChild(p);
+    setTimeout(() => p.remove(), 580);
+  }
 
-      if (state.mode === 'quiz') {
-        if (!state.quizTarget || state.quizAnswered || state.quizLocked) return;
+  function refreshCatVisual(cat) {
+    const key = `${cat.mood}|${cat.viewAngle}`;
+    if (cat.lastVisualKey !== key) {
+      cat.lastVisualKey = key;
+      const w = cat.el.querySelector('.cat-svg-wrap');
+      if (w) w.innerHTML = buildFullCatCharacterSVG(cat.chord, cat.mood, cat.viewAngle);
+    }
+    cat.el.classList.toggle('mood-cheer', cat.mood === 'cheer');
+    cat.el.classList.toggle('mood-scruff', cat.mood === 'scruff');
+    cat.el.classList.toggle('facing-left', cat.facing < 0);
+  }
 
-        if (chord.id === state.quizTarget.id) {
-          clearScheduledAudio();
-          state.quizAnswered = true;
-          document.getElementById('btn-next').disabled = false;
+  function spawnCatsInMeadow() {
+    const meadow = document.getElementById('catMeadow');
+    if (!meadow) return;
+    meadow.innerHTML = '';
+    cats = [];
+    const rect = meadow.getBoundingClientRect();
+    const w = Math.max(300, rect.width || window.innerWidth - 32);
+    const h = Math.max(320, rect.height || 420);
+    const chords = getActiveChords();
 
-          let upgradeType = 'none'; // 'none' | 'moon' | 'sun' | 'crown'
-          if (!state.quizHadMistake) {
-            // 首次答对加 1 颗星并绽放水彩
-            state.stars += 1;
-            triggerWatercolor(chord.bg, e.clientX, e.clientY);
+    chords.forEach((chord, idx) => {
+      const cols = Math.min(chords.length, Math.max(2, Math.ceil(Math.sqrt(chords.length * 1.4))));
+      const rows = Math.ceil(chords.length / cols);
+      const col = idx % cols, row = Math.floor(idx / cols);
+      const startX = ((col + 0.5) / cols) * (w - 110) + 55;
+      const startY = ((row + 0.5) / rows) * (h - 130) + 80;
 
-            if (state.stars % 125 === 0) {
-              upgradeType = 'crown';
-              renderStreakBar('crown');
-            } else if (state.stars % 25 === 0) {
-              upgradeType = 'sun';
-              renderStreakBar('sun');
-            } else if (state.stars % 5 === 0) {
-              upgradeType = 'moon';
-              renderStreakBar('moon');
-            } else {
-              renderStreakBar('star');
-            }
-            showToast('⭐ +1 答对了！');
-          } else {
-            // 本题之前已点错过：仅播确认音，不额外加星
-            showToast('✓ 听对了');
-          }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cat-entity';
+      btn.innerHTML = `<div class="cat-shadow"></div><div class="cat-svg-wrap" style="width:100%;height:100%"></div>`;
+      meadow.appendChild(btn);
 
-          // 1) 立即重放目标整和弦
-          piano.playChord(chord.midi, 0.72, 0.5, state.settings);
+      const cat = {
+        id: chord.id,
+        chord,
+        el: btn,
+        x: startX,
+        y: startY,
+        vx: 0,
+        vy: 0,
+        facing: 1,
+        viewAngle: 'front',
+        behavior: 'idle',
+        behaviorTimer: 0.8 + Math.random() * 1.5,
+        mood: 'normal',
+        moodTimer: 0,
+        dragging: false,
+        lastVisualKey: ''
+      };
+      cats.push(cat);
 
-          // 2) 420ms 后依次播放分解和弦（每音间隔 160ms）
-          const arpStart = 420;
-          const arpStep = 160;
-          chord.midi.forEach((m, i) => {
-            scheduleTask(() => {
-              piano.playNote(m, 0.72, 0);
-            }, arpStart + i * arpStep);
-          });
-
-          // 3) 分解结束后约 280ms 再次重放整和弦作为确认
-          const finalDelay = arpStart + (chord.midi.length - 1) * arpStep + 280;
-          scheduleTask(() => {
-            piano.playChord(chord.midi, 0.76, 0.5, state.settings);
-          }, finalDelay);
-
-          // 4) 合成月亮 / 太阳 / 皇冠时触发专属声画庆祝
-          let nextDelayAfterFinal = 920;
-          if (upgradeType === 'moon') {
-            scheduleTask(() => {
-              confettiEngine.celebrateMoon();
-              piano.playCelebrationMoon();
-              showToast('🌙 合成了一颗月亮！', { type: 'moon', holdMs: 1450 });
-            }, finalDelay + 420);
-            nextDelayAfterFinal = 2300;
-          } else if (upgradeType === 'sun') {
-            scheduleTask(() => {
-              confettiEngine.celebrateSun();
-              piano.playCelebrationSun();
-              showToast('☀️ 合成了一颗太阳！太厉害了！', { type: 'sun', holdMs: 2150 });
-            }, finalDelay + 420);
-            nextDelayAfterFinal = 3150;
-          } else if (upgradeType === 'crown') {
-            scheduleTask(() => {
-              confettiEngine.celebrateSun();
-              piano.playCelebrationSun();
-              showToast('👑 合成了一顶皇冠！音感大师！', { type: 'sun', holdMs: 2300 });
-            }, finalDelay + 420);
-            nextDelayAfterFinal = 3300;
-          }
-
-          // 5) 自动下一题
-          if (state.autoNext) {
-            scheduleTask(() => {
-              if (state.mode === 'quiz' && state.quizAnswered) {
-                nextQuizQuestion();
-              }
-            }, finalDelay + nextDelayAfterFinal);
-          }
+      let downX = 0, downY = 0, moved = false;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        downX = e.clientX; downY = e.clientY; moved = false;
+        cat.dragging = true;
+        cat.dragOffsetX = e.clientX - rect.left - cat.x;
+        cat.dragOffsetY = e.clientY - rect.top - cat.y;
+        cat.el.classList.add('is-dragging');
+        btn.setPointerCapture(e.pointerId);
+      });
+      btn.addEventListener('pointermove', (e) => {
+        if (!cat.dragging) return;
+        const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+        if (dist > 10) {
+          moved = true;
+          cat.mood = 'scruff';
+          cat.viewAngle = 'front';
+          refreshCatVisual(cat);
+        }
+        const mr = meadow.getBoundingClientRect();
+        cat.x = Math.max(52, Math.min(mr.width - 52, e.clientX - mr.left));
+        cat.y = Math.max(76, Math.min(mr.height - 26, e.clientY - mr.top));
+      });
+      const onUp = (e) => {
+        if (!cat.dragging) return;
+        cat.dragging = false;
+        cat.el.classList.remove('is-dragging');
+        try { btn.releasePointerCapture(e.pointerId); } catch (_) {}
+        if (!moved) {
+          handleCatTap(cat, e);
         } else {
-          // 答错：扣除 2 颗星（最低为 0，不清零）+ 勋章条轻晃泛红 + 锁定 1.5 秒 + 0.5 秒后自动重播题目
-          clearScheduledAudio();
-          state.quizHadMistake = true;
-          state.stars = Math.max(0, state.stars - 2);
-          renderStreakBar('none');
-          triggerPenaltyVisual();
-
-          piano.playErrorSound();
-          showToast('再仔细听一次 (-2⭐)');
-          setQuizLocked(true);
-
-          scheduleTask(() => {
-            if (state.mode === 'quiz' && state.quizTarget && !state.quizAnswered) {
-              piano.playChord(state.quizTarget.midi, 0.72, 0.5, state.settings);
-            }
-          }, 500);
-
-          scheduleTask(() => {
-            setQuizLocked(false);
-          }, 1500);
+          cat.mood = 'normal';
+          spawnDustPuff(cat.x, cat.y + 8);
+          refreshCatVisual(cat);
         }
-      }
+      };
+      btn.addEventListener('pointerup', onUp);
+      btn.addEventListener('pointercancel', onUp);
+
+      refreshCatVisual(cat);
+    });
+    updateCatHighlights();
+  }
+
+  function applyTheme(type, smoothFade = false, colorHex = null, origin = null) {
+    const body = document.getElementById('appBody');
+    const layer = document.getElementById('watercolorBloomLayer');
+    if (!body || !layer) return;
+    body.classList.toggle('fading-out-theme', !!smoothFade);
+    if (!type) {
+      if (smoothFade) layer.classList.add('watercolor-bloom-fadeout');
+      else { layer.classList.remove('watercolor-bloom-active', 'watercolor-bloom-fadeout'); layer.style.opacity = '0'; }
+      body.style.backgroundColor = '#FAF6F0';
+      return;
     }
-
-    function nextQuizQuestion() {
-      clearScheduledAudio();
-      const pool = getActiveChords();
-      if (!pool.length) return;
-
-      let pick = pool[Math.floor(Math.random() * pool.length)];
-      if (pool.length > 1 && pick.id === state.lastQuizId && state.repeatCount >= 2) {
-        const others = pool.filter(c => c.id !== state.lastQuizId);
-        pick = others[Math.floor(Math.random() * others.length)];
-      }
-      state.repeatCount = (pick.id === state.lastQuizId) ? (state.repeatCount + 1) : 1;
-      state.lastQuizId = pick.id;
-      state.quizTarget = pick;
-      state.quizAnswered = false;
-      state.quizHadMistake = false;
-      document.getElementById('btn-next').disabled = true;
-
-      piano.playChord(pick.midi, 0.72, 0.5, state.settings);
+    if (type === 'wrong') {
+      layer.classList.remove('watercolor-bloom-active', 'watercolor-bloom-fadeout');
+      layer.style.opacity = '0';
+      body.style.backgroundColor = '#7A7168';
+      return;
     }
+    if (type === 'correct' && colorHex) {
+      const cx = origin ? origin.x : window.innerWidth / 2;
+      const cy = origin ? origin.y : window.innerHeight / 2;
+      const maxR = Math.max(Math.hypot(cx, cy), Math.hypot(window.innerWidth - cx, cy), Math.hypot(cx, window.innerHeight - cy), Math.hypot(window.innerWidth - cx, window.innerHeight - cy)) * 1.42;
+      const d = Math.ceil(maxR * 2);
+      layer.classList.remove('watercolor-bloom-active', 'watercolor-bloom-fadeout');
+      layer.style.left = `${cx}px`; layer.style.top = `${cy}px`;
+      layer.style.width = `${d}px`; layer.style.height = `${d}px`;
+      layer.style.borderRadius = '50%';
+      layer.style.background = `radial-gradient(circle, ${colorHex} 0%, ${colorHex} 52%, ${colorHex}E0 68%, ${colorHex}80 84%, ${colorHex}00 100%)`;
+      void layer.offsetWidth;
+      layer.classList.add('watercolor-bloom-active');
+    }
+  }
 
-    function setMode(newMode) {
-      clearScheduledAudio();
-      state.mode = newMode;
-      // 每次切换模式时默认收起工具栏，保持界面简洁
-      state.toolbarOpen = false;
+  /* ==================== 8. 和弦分解（整和弦 / 逐音分解 + 3 大键） ==================== */
+  function renderDecompStrip() {
+    const strip = document.getElementById('decompStrip');
+    if (!strip) return;
+    if (state.mode !== 'decomp') { strip.style.display = 'none'; return; }
+    strip.style.display = 'flex';
+    const sel = getActiveChords().find(c => c.id === state.decompSelectedId) || getActiveChords()[0];
+    state.decompSelectedId = sel.id;
+    strip.innerHTML = '';
 
-      document.querySelectorAll('.mode-tab').forEach(t => {
-        t.classList.toggle('active', t.dataset.mode === newMode);
+    // 顶部控制栏：当前和弦标识 + “整和弦”与“逐音分解”两个按键
+    const ctrlRow = document.createElement('div');
+    ctrlRow.className = 'decomp-controls-row';
+    ctrlRow.innerHTML = `
+      <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+        <span style="width:16px;height:16px;border-radius:5px;background:${sel.bg};display:inline-block;flex-shrink:0;"></span>
+        <span style="font-size:14px;font-weight:900;color:var(--text-main);">${sel.chord}</span>
+        <span style="font-size:11.5px;font-weight:700;color:var(--text-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${sel.notesLabel}</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0;">
+        <button id="decompWholeBtn" type="button" class="mini-btn" style="font-size:14px;font-weight:800;padding:8px 14px;border-radius:11px;">🎹 整和弦</button>
+        <button id="decompArpBtn" type="button" class="mini-btn active" style="font-size:14px;font-weight:800;padding:8px 14px;border-radius:11px;">🎵 逐音分解</button>
+      </div>
+    `;
+    strip.appendChild(ctrlRow);
+
+    const keysRow = document.createElement('div');
+    keysRow.className = 'decomp-keys-row';
+    const keyEls = [];
+    sel.pills.forEach((pill) => {
+      const k = document.createElement('button');
+      k.type = 'button'; k.className = 'decomp-big-key';
+      k.style.backgroundColor = sel.bg; k.style.color = sel.fg;
+      k.innerHTML = `<span style="font-size:18px;font-weight:900">${pill.s}</span><span style="font-size:11px;opacity:0.85">${pill.p}</span>`;
+      k.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        const v = piano.playNote(pill.m, 0, 0.78, 5.5);
+        k.classList.add('lit');
+        const rel = () => { k.classList.remove('lit'); if (v) v.releaseFast(); };
+        k.addEventListener('pointerup', rel, { once: true });
+        k.addEventListener('pointercancel', rel, { once: true });
       });
-      document.getElementById('quiz-bar').classList.toggle('visible', newMode === 'quiz');
-      document.getElementById('breakdown-panel').classList.toggle('visible', newMode === 'breakdown');
+      keyEls.push(k);
+      keysRow.appendChild(k);
+    });
+    strip.appendChild(keysRow);
 
-      updateToolbarVisibility();
-      if (newMode === 'breakdown') renderBreakdownPanel();
-      renderGrid();
-      if (newMode === 'quiz') {
-        renderStreakBar('none');
-        nextQuizQuestion();
+    const wholeBtn = ctrlRow.querySelector('#decompWholeBtn');
+    const arpBtn = ctrlRow.querySelector('#decompArpBtn');
+    if (wholeBtn) {
+      wholeBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        piano.playChord(sel.midi, 0.76, 2.4);
+      });
+    }
+    if (arpBtn) {
+      arpBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        clearTimers();
+        sel.pills.forEach((pill, idx) => {
+          state.timers.push(setTimeout(() => {
+            piano.playNote(pill.m, 0, 0.78, 1.8);
+            const el = keyEls[idx];
+            if (el) {
+              el.classList.add('lit');
+              state.timers.push(setTimeout(() => el.classList.remove('lit'), 320));
+            }
+          }, idx * 320));
+        });
+      });
+    }
+  }
+
+  function setFeedback(text, color = null) {
+    const el = document.getElementById('feedbackText');
+    if (!el) return;
+    el.textContent = text;
+    el.style.color = color || 'var(--text-sub)';
+  }
+
+  function handleCatTap(cat, e) {
+    const chord = cat.chord;
+    if (state.mode === 'free') {
+      piano.playChord(chord.midi, 0.72, 2.8);
+      cat.mood = 'happy'; cat.viewAngle = 'front'; cat.moodTimer = 1.2; cat.behavior = 'idle'; cat.behaviorTimer = 1.4;
+      refreshCatVisual(cat);
+      return;
+    }
+    if (state.mode === 'decomp') {
+      clearTimers();
+      state.decompSelectedId = chord.id;
+      piano.playChord(chord.midi, 0.72, 2.4);
+      cat.mood = 'happy'; cat.viewAngle = 'front'; cat.moodTimer = 1.2;
+      refreshCatVisual(cat);
+      renderDecompStrip();
+      updateCatHighlights();
+      return;
+    }
+    if (state.mode === 'quiz') {
+      if (Date.now() < state.cooldownUntil) return;
+      if (state.quizWaitingNext) {
+        if (chord.id === state.quizTargetId) piano.playChord(chord.midi, 0.72, 2.4);
+        return;
+      }
+      if (!state.quizPlayed) { playCurrentQuestion(); return; }
+      const target = EGUCHI_14.find(x => x.id === state.quizTargetId);
+      if (!target) return;
+
+      if (chord.id === target.id) {
+        state.quizWaitingNext = true;
+        const milestoneMsg = awardStarWithCelebration();
+        clearTimers();
+        if (!milestoneMsg) triggerHaptic([30, 40, 45]);
+        applyTheme('correct', false, target.bg, { x: e.clientX, y: e.clientY });
+        cat.mood = 'cheer'; cat.viewAngle = 'front'; cat.behavior = 'idle'; cat.moodTimer = 2.0;
+        refreshCatVisual(cat); updateCatHighlights(); syncBottomBar();
+        setFeedback(milestoneMsg || `${t('correct')} ${target.chord} (${target.notesLabel})`, '#15803D');
+        // 先播放一遍较慢、清晰的上行分解和弦，再停顿播放整和弦
+        const sortedMidi = [...target.midi].sort((a, b) => a - b);
+        const arpStep = 260;
+        sortedMidi.forEach((m, i) => {
+          state.timers.push(setTimeout(() => piano.playNote(m, 0, 0.78, 1.8), 180 + i * arpStep));
+        });
+        const chordDelay = 180 + sortedMidi.length * arpStep + 360;
+        state.timers.push(setTimeout(() => piano.playChord(target.midi, 0.76, 2.2), chordDelay));
+        state.timers.push(setTimeout(() => { if (state.quizWaitingNext && state.mode === 'quiz') prepareQuestion(true); }, milestoneMsg ? chordDelay + 1400 : chordDelay + 1100));
+      } else {
+        state.stars = Math.max(0, state.stars - 2);
+        renderMedals();
+        state.cooldownUntil = Date.now() + 1500;
+        piano.playWrong();
+        applyTheme('wrong', false);
+        cat.mood = 'sad'; cat.viewAngle = 'side'; cat.behavior = 'run';
+        cat.facing = Math.random() < 0.5 ? -1 : 1; cat.vx = cat.facing * 240; cat.vy = (Math.random() - 0.5) * 90;
+        cat.behaviorTimer = 2.2; cat.moodTimer = 2.2;
+        spawnDustPuff(cat.x, cat.y + 8);
+        setTimeout(() => spawnDustPuff(cat.x, cat.y + 8), 140);
+        refreshCatVisual(cat);
+        setFeedback(t('wrong'), '#FFFFFF');
+        state.timers.push(setTimeout(() => { if (!state.quizWaitingNext) piano.playChord(target.midi, 0.72, 2.4); }, 550));
+        state.timers.push(setTimeout(() => { if (!state.quizWaitingNext) applyTheme(null, true); }, 1800));
       }
     }
+  }
 
-    function setStep(newStep) {
-      clearScheduledAudio();
-      state.step = Math.max(1, Math.min(14, newStep));
-      document.getElementById('step-label').textContent = `第 ${state.step} 阶`;
-      if (state.mode === 'breakdown') renderBreakdownPanel();
-      renderGrid();
-      if (state.mode === 'quiz') nextQuizQuestion();
-    }
+  function updateCatHighlights() {
+    cats.forEach(c => {
+      c.el.classList.toggle('is-correct-ring', state.mode === 'quiz' && state.quizWaitingNext && c.id === state.quizTargetId);
+      c.el.classList.toggle('is-dimmed', state.mode === 'quiz' && state.quizWaitingNext && c.id !== state.quizTargetId);
+      c.el.classList.toggle('is-decomp-selected', state.mode === 'decomp' && c.id === state.decompSelectedId);
+    });
+  }
 
-    // =========================================================
-    // 10. 绑定控件事件
-    // =========================================================
-    document.querySelectorAll('.mode-tab').forEach(tab => {
-      tab.addEventListener('click', () => setMode(tab.dataset.mode));
-    });
+  function animationLoop(now) {
+    if (!lastFrameTime) lastFrameTime = now;
+    const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
 
-    document.getElementById('btn-gear').addEventListener('click', () => {
-      state.toolbarOpen = !state.toolbarOpen;
-      updateToolbarVisibility();
-    });
-
-    document.getElementById('step-minus').addEventListener('click', () => setStep(state.step - 1));
-    document.getElementById('step-plus').addEventListener('click', () => setStep(state.step + 1));
-
-    document.getElementById('btn-notes').addEventListener('click', (e) => {
-      state.showNotes = !state.showNotes;
-      e.currentTarget.classList.toggle('active', state.showNotes);
-      e.currentTarget.textContent = state.showNotes ? '隐藏音名' : '显示音名';
-      renderGrid();
-    });
-
-    document.getElementById('btn-autonext').addEventListener('click', (e) => {
-      state.autoNext = !state.autoNext;
-      e.currentTarget.classList.toggle('active', state.autoNext);
-      e.currentTarget.textContent = state.autoNext ? '自动下一题' : '手动下一题';
-    });
-
-    document.getElementById('btn-motion').addEventListener('click', toggleMotionSensor);
-
-    document.getElementById('btn-settings').addEventListener('click', (e) => {
-      const panel = document.getElementById('settings-panel');
-      const open = panel.classList.toggle('open');
-      e.currentTarget.classList.toggle('active', open);
-    });
-
-    function syncSlidersUI() {
-      document.getElementById('sl-timing').value = state.settings.microTimingMs;
-      document.getElementById('val-timing').textContent = `${state.settings.microTimingMs} ms`;
-      document.getElementById('sl-vel').value = state.settings.velocityVariance;
-      document.getElementById('val-vel').textContent = `${state.settings.velocityVariance}%`;
-      document.getElementById('sl-lead').value = state.settings.melodyLead;
-      document.getElementById('val-lead').textContent = `${state.settings.melodyLead}%`;
-      document.getElementById('sl-sens').value = state.settings.motionSensitivity;
-      document.getElementById('val-sens').textContent = `${state.settings.motionSensitivity.toFixed(1)}x`;
-    }
-
-    document.getElementById('sl-timing').addEventListener('input', (e) => {
-      state.settings.microTimingMs = Number(e.target.value);
-      syncSlidersUI();
-    });
-    document.getElementById('sl-vel').addEventListener('input', (e) => {
-      state.settings.velocityVariance = Number(e.target.value);
-      syncSlidersUI();
-    });
-    document.getElementById('sl-lead').addEventListener('input', (e) => {
-      state.settings.melodyLead = Number(e.target.value);
-      syncSlidersUI();
-    });
-    document.getElementById('sl-sens').addEventListener('input', (e) => {
-      state.settings.motionSensitivity = Number(e.target.value);
-      syncSlidersUI();
-    });
-    document.getElementById('btn-reset').addEventListener('click', () => {
-      state.settings = { ...DEFAULT_SETTINGS };
-      syncSlidersUI();
-    });
-
-    document.getElementById('btn-replay').addEventListener('click', () => {
-      if (!state.quizTarget) return;
-      clearScheduledAudio();
-      piano.playChord(state.quizTarget.midi, 0.72, 0.5, state.settings);
-    });
-    document.getElementById('btn-next').addEventListener('click', nextQuizQuestion);
-
-    document.getElementById('bd-play-chord').addEventListener('click', () => {
-      const chord = getActiveChords().find(c => c.id === state.selectedBreakdownId);
-      if (!chord) return;
-      clearScheduledAudio();
-      piano.playChord(chord.midi, 0.74, 0.5, state.settings);
-    });
-    document.getElementById('bd-play-arp').addEventListener('click', () => {
-      const chord = getActiveChords().find(c => c.id === state.selectedBreakdownId);
-      if (!chord) return;
-      clearScheduledAudio();
-      chord.midi.forEach((m, i) => {
-        scheduleTask(() => {
-          piano.playNote(m, 0.75, 0);
-          flashBreakdownNote(i, chord);
-        }, i * 360);
+    const meadow = document.getElementById('catMeadow');
+    if (meadow && meadow.style.display !== 'none' && cats.length > 0) {
+      const r = meadow.getBoundingClientRect();
+      const w = Math.max(260, r.width), h = Math.max(260, r.height);
+      cats.forEach(c => {
+        if (!c.dragging) {
+          if (c.moodTimer > 0) { c.moodTimer -= dt; if (c.moodTimer <= 0 && !state.quizWaitingNext) c.mood = 'normal'; }
+          c.behaviorTimer -= dt;
+          if (c.behaviorTimer <= 0) {
+            if (state.mode === 'quiz' && state.quizWaitingNext && c.id === state.quizTargetId) {
+              c.behavior = 'idle'; c.viewAngle = 'front'; c.behaviorTimer = 1.0;
+            } else if (Math.random() < 0.35) {
+              c.behavior = 'idle'; c.vx = 0; c.vy = 0; c.viewAngle = 'front'; c.behaviorTimer = 1.2 + Math.random() * 2;
+            } else {
+              const isRun = Math.random() > 0.85;
+              const spd = isRun ? 115 : 46;
+              const ang = Math.random() * Math.PI * 2;
+              c.behavior = isRun ? 'run' : 'walk';
+              c.vx = Math.cos(ang) * spd; c.vy = Math.sin(ang) * spd * 0.55;
+              c.facing = c.vx >= 0 ? 1 : -1; c.viewAngle = 'side'; c.behaviorTimer = 1.6 + Math.random() * 2.2;
+            }
+          }
+          c.x += c.vx * dt; c.y += c.vy * dt;
+          if (c.x < 52) { c.x = 52; c.vx = Math.abs(c.vx); c.facing = 1; }
+          if (c.x > w - 52) { c.x = w - 52; c.vx = -Math.abs(c.vx); c.facing = -1; }
+          if (c.y < 76) { c.y = 76; c.vy = Math.abs(c.vy); }
+          if (c.y > h - 26) { c.y = h - 26; c.vy = -Math.abs(c.vy); }
+        }
+        c.el.classList.toggle('state-walk', c.behavior === 'walk' && !c.dragging);
+        c.el.classList.toggle('state-run', c.behavior === 'run' && !c.dragging);
+        c.el.style.transform = `translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, 0)`;
+        if (c.dragging) {
+          c.el.style.zIndex = 900;
+        } else if (state.mode === 'quiz' && state.quizTargetId && c.id === state.quizTargetId) {
+          // 答题模式下正确答案猫咪始终置于最外层，避免被其他猫咪遮挡而点不到
+          c.el.style.zIndex = 800;
+        } else {
+          c.el.style.zIndex = Math.round(c.y);
+        }
+        refreshCatVisual(c);
       });
-    });
+    }
+    rafId = requestAnimationFrame(animationLoop);
+  }
 
-    // 初始化
-    syncSlidersUI();
-    renderStreakBar('none');
-    updateToolbarVisibility();
-    renderGrid();
-  </script>
+  /* ==================== 9. 超大钢琴键盘（单音分化 / 八度扩展 / 任意多音） ==================== */
+  function getOctaveList() {
+    if (state.mode === 'octave') {
+      if (state.octavePreset === '2-6') return [6, 5, 4, 3, 2];
+      if (state.octavePreset === '2&6') return [6, 2];
+      return [5, 4, 3];
+    }
+    return [4];
+  }
+
+  function renderPianoStage() {
+    const subbar = document.getElementById('pianoSubbar');
+    const wrap = document.getElementById('pianoRowsWrap');
+    if (!subbar || !wrap) return;
+
+    subbar.innerHTML = '';
+    const leftGroup = document.createElement('div');
+    leftGroup.className = 'pill-group';
+    if (state.mode !== 'poly') {
+      ['free', 'quiz'].forEach(sm => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `pill-btn ${state.pianoSubMode === sm ? 'active' : ''}`;
+        b.textContent = sm === 'free' ? t('freePlay') : t('blindTest');
+        b.addEventListener('click', () => {
+          state.pianoSubMode = sm;
+          if (sm === 'quiz') prepareQuestion(false);
+          else { renderPianoStage(); syncBottomBar(); }
+        });
+        leftGroup.appendChild(b);
+      });
+      subbar.appendChild(leftGroup);
+    }
+
+    if (state.mode === 'octave') {
+      const og = document.createElement('div');
+      og.className = 'pill-group';
+      [['3-5', 'C3–C5'], ['2-6', 'C2–C6'], ['2&6', 'C2 & C6']].forEach(([val, lbl]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `pill-btn ${state.octavePreset === val ? 'active' : ''}`;
+        b.textContent = lbl;
+        b.addEventListener('click', () => { state.octavePreset = val; prepareQuestion(false); });
+        og.appendChild(b);
+      });
+      subbar.appendChild(og);
+    }
+
+    if (state.mode === 'poly') {
+      const pg = document.createElement('div');
+      pg.className = 'pill-group';
+      [2, 3, 4].forEach(n => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `pill-btn ${state.polyCount === n ? 'active' : ''}`;
+        b.textContent = `${n}音`;
+        b.addEventListener('click', () => { state.polyCount = n; prepareQuestion(false); });
+        pg.appendChild(b);
+      });
+      subbar.appendChild(pg);
+
+      const wg = document.createElement('div');
+      wg.className = 'pill-group';
+      [[true, t('white7')], [false, t('all12')]].forEach(([isW, lbl]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `pill-btn ${state.polyWhiteOnly === isW ? 'active' : ''}`;
+        b.textContent = lbl;
+        b.addEventListener('click', () => { state.polyWhiteOnly = isW; prepareQuestion(false); });
+        wg.appendChild(b);
+      });
+      subbar.appendChild(wg);
+
+      const chk = document.createElement('button');
+      chk.type = 'button';
+      chk.className = 'mini-btn active';
+      chk.textContent = t('check');
+      chk.addEventListener('click', checkPolyAnswer);
+      subbar.appendChild(chk);
+    }
+
+    wrap.innerHTML = '';
+    const octaves = getOctaveList();
+    octaves.forEach(oct => {
+      const row = document.createElement('div');
+      row.className = 'piano-octave-row';
+      const lbl = document.createElement('div');
+      lbl.className = 'oct-label';
+      lbl.textContent = `C${oct}`;
+      row.appendChild(lbl);
+
+      const track = document.createElement('div');
+      track.className = 'piano-keys-track';
+      WHITE_INDICES.forEach(semi => {
+        const midi = (oct + 1) * 12 + semi;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pkey-white';
+        if (state.selectedMidis.includes(midi)) btn.classList.add('selected');
+        if (state.quizWaitingNext && state.targetMidis.includes(midi)) btn.classList.add('correct');
+        btn.textContent = NOTE_NAMES[semi];
+        attachPianoKeyEvent(btn, midi);
+        track.appendChild(btn);
+      });
+
+      BLACK_DEFS.forEach(bd => {
+        const midi = (oct + 1) * 12 + bd.semitone;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pkey-black';
+        btn.style.left = `${bd.leftPct}%`;
+        if (state.selectedMidis.includes(midi)) btn.classList.add('selected');
+        if (state.quizWaitingNext && state.targetMidis.includes(midi)) btn.classList.add('correct');
+        btn.textContent = bd.label;
+        attachPianoKeyEvent(btn, midi);
+        track.appendChild(btn);
+      });
+
+      row.appendChild(track);
+      wrap.appendChild(row);
+    });
+  }
+
+  function attachPianoKeyEvent(btn, midi) {
+    const isFree = state.pianoSubMode === 'free' && state.mode !== 'poly';
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      // 自由模式真钢琴长按延音/松手止音；测试模式稳定固定自然衰减
+      const v = piano.playNote(midi, 0, 0.78, isFree ? 5.5 : 2.3);
+      btn.classList.add('lit');
+      const onUp = () => {
+        btn.classList.remove('lit');
+        if (isFree && v) v.releaseFast();
+      };
+      btn.addEventListener('pointerup', onUp, { once: true });
+      btn.addEventListener('pointercancel', onUp, { once: true });
+
+      if (isFree) return;
+      if (state.mode === 'poly') {
+        if (state.quizWaitingNext) return;
+        const i = state.selectedMidis.indexOf(midi);
+        if (i >= 0) state.selectedMidis.splice(i, 1);
+        else state.selectedMidis.push(midi);
+        renderPianoStage();
+        return;
+      }
+      if (Date.now() < state.cooldownUntil || state.quizWaitingNext) return;
+      if (!state.quizPlayed) { playCurrentQuestion(); return; }
+
+      const target = state.targetMidis[0];
+      if (midi === target) {
+        state.quizWaitingNext = true;
+        const milestoneMsg = awardStarWithCelebration();
+        clearTimers();
+        if (!milestoneMsg) triggerHaptic([30, 40]);
+        renderPianoStage(); syncBottomBar();
+        setFeedback(milestoneMsg || t('correct'), '#15803D');
+        state.timers.push(setTimeout(() => { if (state.quizWaitingNext && isQuizModeActive()) prepareQuestion(true); }, milestoneMsg ? 1800 : 1200));
+      } else if (state.mode === 'octave' && (midi % 12) === (target % 12)) {
+        state.cooldownUntil = Date.now() + 900;
+        setFeedback(t('wrongOct'), '#B45309');
+        setTimeout(() => piano.playNote(target, 0, 0.78, 2.3), 450);
+      } else {
+        state.stars = Math.max(0, state.stars - 2); renderMedals();
+        state.cooldownUntil = Date.now() + 1500;
+        piano.playWrong();
+        setFeedback(t('wrong'), '#B91C1C');
+        setTimeout(() => piano.playNote(target, 0, 0.78, 2.3), 550);
+      }
+    });
+  }
+
+  function checkPolyAnswer() {
+    if (state.mode !== 'poly' || !state.quizPlayed || state.quizWaitingNext) return;
+    const a = [...state.targetMidis].sort((x, y) => x - y).join(',');
+    const b = [...state.selectedMidis].sort((x, y) => x - y).join(',');
+    if (a === b) {
+      state.quizWaitingNext = true;
+      const milestoneMsg = awardStarWithCelebration();
+      clearTimers();
+      if (!milestoneMsg) triggerHaptic([30, 40, 45]);
+      renderPianoStage(); syncBottomBar();
+      setFeedback(milestoneMsg || t('correct'), '#15803D');
+      state.timers.push(setTimeout(() => { if (state.quizWaitingNext && state.mode === 'poly') prepareQuestion(true); }, milestoneMsg ? 1900 : 1400));
+    } else {
+      state.stars = Math.max(0, state.stars - 2); renderMedals();
+      piano.playWrong();
+      setFeedback(t('wrong'), '#B91C1C');
+      setTimeout(() => piano.playChord(state.targetMidis, 0.74, 2.4), 550);
+    }
+  }
+
+  /* ==================== 10. 统一出题、重播与零位移占位控制 ==================== */
+  function isQuizModeActive() {
+    return state.mode === 'quiz' || state.mode === 'poly' ||
+      ((state.mode === 'single' || state.mode === 'octave') && state.pianoSubMode === 'quiz');
+  }
+
+  function syncBottomBar() {
+    const show = isQuizModeActive();
+    document.getElementById('medalStrip').classList.toggle('is-placeholder-hidden', !show);
+    document.getElementById('bottomBar').classList.toggle('is-placeholder-hidden', !show);
+    document.getElementById('playBtnText').textContent = state.quizPlayed ? t('replay') : t('play');
+    const nextBtn = document.getElementById('nextBtn');
+    nextBtn.textContent = t('next');
+    nextBtn.disabled = !state.quizWaitingNext;
+    nextBtn.classList.toggle('enabled', state.quizWaitingNext);
+  }
+
+  function prepareQuestion(autoPlay = true) {
+    clearTimers(); applyTheme(null, false);
+    state.quizPlayed = false; state.quizWaitingNext = false; state.selectedMidis = [];
+
+    if (state.mode === 'quiz') {
+      const list = getActiveChords();
+      state.quizTargetId = list[Math.floor(Math.random() * list.length)].id;
+      cats.forEach(c => { c.mood = 'normal'; c.moodTimer = 0; refreshCatVisual(c); });
+      updateCatHighlights();
+    } else if (state.mode === 'single') {
+      state.targetMidis = [60 + Math.floor(Math.random() * 12)];
+      renderPianoStage();
+    } else if (state.mode === 'octave') {
+      const octs = getOctaveList();
+      const oct = octs[Math.floor(Math.random() * octs.length)];
+      state.targetMidis = [(oct + 1) * 12 + Math.floor(Math.random() * 12)];
+      renderPianoStage();
+    } else if (state.mode === 'poly') {
+      const pool = state.polyWhiteOnly ? WHITE_INDICES.map(s => 60 + s) : Array.from({ length: 12 }, (_, i) => 60 + i);
+      const picked = [];
+      while (picked.length < state.polyCount && picked.length < pool.length) {
+        const m = pool[Math.floor(Math.random() * pool.length)];
+        if (!picked.includes(m)) picked.push(m);
+      }
+      state.targetMidis = picked;
+      renderPianoStage();
+    }
+    syncBottomBar();
+    setFeedback(t('listenHint'));
+    if (autoPlay) state.timers.push(setTimeout(playCurrentQuestion, 200));
+  }
+
+  function playCurrentQuestion() {
+    if (state.mode === 'quiz') {
+      const target = EGUCHI_14.find(c => c.id === state.quizTargetId);
+      if (target) piano.playChord(target.midi, 0.74, 2.4);
+    } else if (state.targetMidis.length > 0) {
+      piano.playChord(state.targetMidis, 0.76, 2.3);
+    }
+    state.quizPlayed = true;
+    syncBottomBar();
+  }
+
+  function applyLanguage() {
+    ['free', 'quiz', 'decomp', 'single', 'octave', 'poly'].forEach(m => {
+      const b = document.getElementById(`tab-${m}`);
+      if (b) b.textContent = I18N[state.lang].modes[m];
+    });
+    ['zh', 'en', 'es'].forEach(l => {
+      const btn = document.getElementById(`lang-${l}`);
+      if (btn) btn.classList.toggle('active', l === state.lang);
+    });
+    document.getElementById('stageLabel').textContent = t('stageFmt')(state.stage);
+    document.getElementById('vibText').textContent = state.vibrationOn ? t('vibOn') : t('vibOff');
+    document.getElementById('gatherText').textContent = t('gather');
+    if (state.mode === 'single' || state.mode === 'octave' || state.mode === 'poly') renderPianoStage();
+    syncBottomBar();
+  }
+
+  function switchMode(newMode) {
+    clearTimers(); applyTheme(null, false);
+    state.mode = newMode;
+    ['free', 'quiz', 'decomp', 'single', 'octave', 'poly'].forEach(m => {
+      document.getElementById(`tab-${m}`).classList.toggle('active', m === newMode);
+    });
+    const isCatMode = newMode === 'free' || newMode === 'quiz' || newMode === 'decomp';
+    document.getElementById('catMeadow').style.display = isCatMode ? 'block' : 'none';
+    document.getElementById('pianoStage').style.display = isCatMode ? 'none' : 'flex';
+    renderDecompStrip();
+    if (isQuizModeActive()) prepareQuestion(false);
+    else {
+      if (!isCatMode) renderPianoStage();
+      else updateCatHighlights();
+      syncBottomBar();
+    }
+  }
+
+  function init() {
+    ['free', 'quiz', 'decomp', 'single', 'octave', 'poly'].forEach(m => {
+      document.getElementById(`tab-${m}`).addEventListener('click', () => switchMode(m));
+    });
+    document.getElementById('settingsGearBtn').addEventListener('click', () => {
+      state.settingsOpen = !state.settingsOpen;
+      document.getElementById('settingsDrawer').classList.toggle('open', state.settingsOpen);
+      document.getElementById('settingsGearBtn').classList.toggle('open', state.settingsOpen);
+    });
+    ['zh', 'en', 'es'].forEach(l => {
+      document.getElementById(`lang-${l}`).addEventListener('click', () => { state.lang = l; applyLanguage(); });
+    });
+    document.getElementById('stageMinusBtn').addEventListener('click', () => {
+      state.stage = Math.max(1, state.stage - 1);
+      applyLanguage(); spawnCatsInMeadow();
+      if (state.mode === 'quiz') prepareQuestion(false);
+    });
+    document.getElementById('stagePlusBtn').addEventListener('click', () => {
+      state.stage = Math.min(14, state.stage + 1);
+      applyLanguage(); spawnCatsInMeadow();
+      if (state.mode === 'quiz') prepareQuestion(false);
+    });
+    document.getElementById('vibToggleBtn').addEventListener('click', () => {
+      state.vibrationOn = !state.vibrationOn;
+      document.getElementById('vibToggleBtn').classList.toggle('active', state.vibrationOn);
+      applyLanguage();
+    });
+    document.getElementById('resetCatsBtn').addEventListener('click', () => spawnCatsInMeadow());
+    document.getElementById('playBtn').addEventListener('click', playCurrentQuestion);
+    document.getElementById('nextBtn').addEventListener('click', () => { if (state.quizWaitingNext) prepareQuestion(true); });
+
+    applyLanguage();
+    renderMedals();
+    spawnCatsInMeadow();
+    syncBottomBar();
+    if (!rafId) rafId = requestAnimationFrame(animationLoop);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
 </body>
 </html>
