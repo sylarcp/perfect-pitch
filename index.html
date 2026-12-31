@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>江口寿子绝对音感训练器</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
   :root {
     --paper-bg: #FAF6F0;
@@ -53,6 +54,7 @@
     opacity: 0;
     will-change: transform, opacity;
     filter: blur(14px);
+    border-radius: 50%;
   }
   @keyframes watercolorRippleExpand {
     0% { transform: translate(-50%, -50%) scale(0.01); opacity: 0.92; }
@@ -143,6 +145,104 @@
     background: var(--accent-soft);
     border-color: var(--accent-border);
     transform: rotate(45deg);
+  }
+
+  .child-lock-btn {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    background: #F5F1E8;
+    border-radius: 12px;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    touch-action: none;
+    transition: background-color 0.2s, border-color 0.2s, transform 0.15s;
+  }
+
+  .child-lock-btn.locked {
+    background: #FEF3C7;
+    border-color: #F59E0B;
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
+  }
+
+  .child-lock-btn .lock-fill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 0%;
+    background: rgba(245, 158, 11, 0.35);
+    pointer-events: none;
+    transition: none;
+  }
+
+  .child-lock-btn.locked .lock-fill {
+    background: rgba(75, 107, 91, 0.32);
+  }
+
+  .child-lock-btn.holding {
+    transform: scale(0.95);
+  }
+
+  .child-lock-btn.holding .lock-fill {
+    height: 100%;
+    transition: height 1.2s linear;
+  }
+
+  .child-lock-btn .lock-icon {
+    position: relative;
+    z-index: 2;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .child-lock-btn.shake {
+    animation: lockShake 0.36s ease-in-out;
+  }
+
+  @keyframes lockShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    50% { transform: translateX(4px); }
+    75% { transform: translateX(-3px); }
+  }
+
+  .top-bar.child-locked .mode-tab:not(.active) {
+    opacity: 0.45;
+  }
+
+  .top-bar.child-locked .settings-gear-btn {
+    opacity: 0.45;
+  }
+
+  .lock-toast {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    transform: translate(-50%, -12px);
+    z-index: 1200;
+    background: rgba(43, 39, 33, 0.92);
+    color: #FFFFFF;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    pointer-events: none;
+    opacity: 0;
+    white-space: nowrap;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+
+  .lock-toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
   }
 
   .settings-drawer {
@@ -307,10 +407,10 @@
     position: absolute;
     left: 0;
     top: 0;
-    width: 116px;
-    height: 116px;
-    margin-left: -58px;
-    margin-top: -84px;
+    width: 112px;
+    height: 112px;
+    margin-left: -56px;
+    margin-top: -72px;
     cursor: grab;
     touch-action: none;
     will-change: transform;
@@ -319,49 +419,83 @@
     background: transparent;
     padding: 0;
   }
-  .cat-entity.is-dragging { z-index: 90 !important; filter: drop-shadow(0 18px 14px rgba(0, 0, 0, 0.22)); }
-  .cat-entity.is-correct-ring .cat-shadow { background: rgba(255,255,255,0.88); box-shadow: 0 0 0 6px rgba(46,133,85,0.45); }
-  .cat-entity.is-decomp-selected .cat-shadow { background: rgba(255,255,255,0.9); box-shadow: 0 0 0 6px rgba(58,53,46,0.45); }
+  .cat-entity.is-dragging { z-index: 90 !important; filter: drop-shadow(0 16px 12px rgba(0, 0, 0, 0.24)); }
+  .cat-entity.is-correct-ring { filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 12px rgba(46, 133, 85, 0.85)); }
+  .cat-entity.is-decomp-selected { filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.92)) drop-shadow(0 0 9px rgba(58, 53, 46, 0.65)); }
   .cat-entity.is-dimmed { opacity: 0.42; }
 
-  .cat-shadow {
+  .cat-sprite-layer {
     position: absolute;
-    bottom: 6px;
     left: 50%;
+    bottom: -4px;
+    width: 136px;
+    height: 136px;
     transform: translateX(-50%);
-    width: 66px;
-    height: 15px;
-    border-radius: 50%;
-    background: rgba(58, 82, 48, 0.20);
+    background-repeat: no-repeat;
+    background-position: 0 0;
+    background-size: auto 100%;
+    image-rendering: auto;
+    pointer-events: none;
+    display: none;
+  }
+  .cat-meadow.pixel-mode .cat-sprite-layer {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .cat-svg-wrap {
+    position: absolute;
+    left: 50%;
+    bottom: -4px;
+    width: 128px;
+    height: 128px;
+    transform: translateX(-50%);
     pointer-events: none;
   }
-  .cat-svg { width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .cat-entity.use-sprite .cat-sprite-layer { display: block; }
+  .cat-entity.use-sprite .cat-svg-wrap { display: none; }
+  .cat-entity.facing-left .cat-sprite-layer { transform: translateX(-50%) scaleX(-1); }
+  .cat-svg { width: 100%; height: 100%; overflow: visible; pointer-events: none; shape-rendering: geometricPrecision; }
   .cat-entity.facing-left .cat-flip-group { transform: scaleX(-1); transform-origin: 80px 80px; }
-  .cat-body-group { transform-origin: 80px 128px; }
-  .cat-tail { transform-origin: 38px 96px; animation: tailWag 2.1s ease-in-out infinite alternate; }
-  .cat-entity.state-walk .cat-body-group { animation: walkBob 0.48s ease-in-out infinite alternate; }
-  .cat-entity.state-walk .cat-paw-left { transform-origin: 68px 110px; animation: pawStepL 0.48s ease-in-out infinite alternate; }
-  .cat-entity.state-walk .cat-paw-right { transform-origin: 68px 110px; animation: pawStepR 0.48s ease-in-out infinite alternate; }
-  .cat-entity.state-run .cat-body-group { animation: runBob 0.28s ease-in-out infinite alternate; }
-  .cat-entity.state-run .cat-paw-left { transform-origin: 68px 110px; animation: pawRunL 0.28s ease-in-out infinite alternate; }
-  .cat-entity.state-run .cat-paw-right { transform-origin: 68px 110px; animation: pawRunR 0.28s ease-in-out infinite alternate; }
-  .cat-entity.mood-cheer .cat-body-group { animation: cheerJump 0.42s cubic-bezier(0.28, 0.84, 0.42, 1) infinite alternate; }
-  .cat-entity.mood-scruff .cat-body-group { animation: scruffSwing 0.35s ease-in-out infinite alternate; }
+  .cat-body-group { transform-origin: 80px 132px; }
+  .cat-head-group { transform-origin: 80px 64px; }
+  .cat-tail { transform-origin: 42px 98px; animation: tailWag 2.0s ease-in-out infinite alternate; }
+  .cat-tail-front { transform-origin: 106px 116px; animation: tailWagFront 2.2s ease-in-out infinite alternate; }
+  .cat-entity.state-idle .cat-body-group { animation: idleBreathe 2.4s ease-in-out infinite alternate; }
+  .cat-entity.state-idle .cat-head-group { animation: headTilt 3.6s ease-in-out infinite alternate; }
+  .cat-entity.state-walk .cat-body-group { animation: walkBob 0.42s ease-in-out infinite alternate; }
+  .cat-entity.state-walk .cat-leg-bl-near { transform-origin: 56.5px 105px; animation: pawStepL 0.42s ease-in-out infinite alternate; }
+  .cat-entity.state-walk .cat-leg-fl-far  { transform-origin: 80px 104px;   animation: pawStepL 0.42s ease-in-out infinite alternate; }
+  .cat-entity.state-walk .cat-leg-bl-far  { transform-origin: 47px 104px;   animation: pawStepR 0.42s ease-in-out infinite alternate; }
+  .cat-entity.state-walk .cat-leg-fl-near { transform-origin: 89.5px 105px; animation: pawStepR 0.42s ease-in-out infinite alternate; }
+  .cat-entity.state-run .cat-body-group { animation: runBob 0.24s ease-in-out infinite alternate; }
+  .cat-entity.state-run .cat-leg-bl-near { transform-origin: 56.5px 105px; animation: pawRunL 0.24s ease-in-out infinite alternate; }
+  .cat-entity.state-run .cat-leg-fl-far  { transform-origin: 80px 104px;   animation: pawRunL 0.24s ease-in-out infinite alternate; }
+  .cat-entity.state-run .cat-leg-bl-far  { transform-origin: 47px 104px;   animation: pawRunR 0.24s ease-in-out infinite alternate; }
+  .cat-entity.state-run .cat-leg-fl-near { transform-origin: 89.5px 105px; animation: pawRunR 0.24s ease-in-out infinite alternate; }
+  .cat-entity.mood-cheer .cat-body-group { animation: cheerJump 0.38s cubic-bezier(0.28, 0.84, 0.42, 1) infinite alternate; }
+  .cat-entity.mood-scruff .cat-body-group { animation: scruffSwing 0.36s ease-in-out infinite alternate; }
 
-  @keyframes tailWag { 0% { transform: rotate(-7deg); } 100% { transform: rotate(9deg); } }
-  @keyframes walkBob { 0% { transform: translateY(0) scaleY(1); } 100% { transform: translateY(-4px) scaleY(1.03); } }
-  @keyframes runBob { 0% { transform: translateY(0) scale(1.03, 0.96); } 100% { transform: translateY(-8px) scale(0.97, 1.05); } }
-  @keyframes pawStepL { 0% { transform: translate(-4px, 0) rotate(-10deg); } 100% { transform: translate(5px, -4px) rotate(14deg); } }
-  @keyframes pawStepR { 0% { transform: translate(5px, -4px) rotate(14deg); } 100% { transform: translate(-4px, 0) rotate(-10deg); } }
-  @keyframes pawRunL { 0% { transform: translate(-7px, -2px) rotate(-22deg); } 100% { transform: translate(8px, -6px) rotate(24deg); } }
-  @keyframes pawRunR { 0% { transform: translate(8px, -6px) rotate(24deg); } 100% { transform: translate(-7px, -2px) rotate(-22deg); } }
+  @keyframes tailWag { 0% { transform: rotate(-9deg); } 100% { transform: rotate(11deg); } }
+  @keyframes tailWagFront { 0% { transform: rotate(-6deg); } 100% { transform: rotate(10deg); } }
+  @keyframes idleBreathe { 0% { transform: scale(1, 1); } 100% { transform: scale(1.025, 0.975); } }
+  @keyframes headTilt { 0% { transform: rotate(-2.5deg); } 100% { transform: rotate(2.5deg); } }
+  @keyframes walkBob { 0% { transform: translateY(0) scaleY(1); } 100% { transform: translateY(-3.5px) scaleY(1.02); } }
+  @keyframes runBob { 0% { transform: translateY(0) scale(1.03, 0.96); } 100% { transform: translateY(-7px) scale(0.97, 1.04); } }
+  @keyframes pawStepL { 0% { transform: rotate(-16deg); } 100% { transform: rotate(16deg); } }
+  @keyframes pawStepR { 0% { transform: rotate(16deg); } 100% { transform: rotate(-16deg); } }
+  @keyframes pawRunL { 0% { transform: rotate(-26deg); } 100% { transform: rotate(26deg); } }
+  @keyframes pawRunR { 0% { transform: rotate(26deg); } 100% { transform: rotate(-26deg); } }
   @keyframes cheerJump { 0% { transform: translateY(0) scale(1.06, 0.94); } 100% { transform: translateY(-18px) scale(0.96, 1.06); } }
-  @keyframes scruffSwing { 0% { transform: rotate(-8deg) scale(0.94, 1.08); } 100% { transform: rotate(8deg) scale(0.94, 1.08); } }
-
+  @keyframes scruffSwing { 0% { transform: rotate(-7deg) scale(0.94, 1.07); } 100% { transform: rotate(7deg) scale(0.94, 1.07); } }
   .dust-puff {
-    position: absolute; width: 18px; height: 18px; border-radius: 50%;
-    background: rgba(255, 252, 245, 0.85); pointer-events: none;
-    animation: dustFade 0.55s ease-out forwards; z-index: 5;
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.78);
+    pointer-events: none;
+    z-index: 5;
+    animation: dustFade 0.55s ease-out forwards;
   }
   @keyframes dustFade {
     0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0.9; }
@@ -577,10 +711,11 @@
 <body id="appBody">
 
 <div id="watercolorBloomLayer" aria-hidden="true"></div>
+<div id="lockToast" class="lock-toast" role="status" aria-live="polite"></div>
 
 <div class="app-shell">
-  <!-- 顶部 2x3 模式栏 + 唯一 ⚙️ 设置按钮 -->
-  <header class="top-bar">
+  <!-- 顶部 2x3 模式栏 + 儿童锁 + 唯一 ⚙️ 设置按钮 -->
+  <header id="topBar" class="top-bar">
     <div class="mode-header-row">
       <nav class="mode-grid" aria-label="训练模式">
         <button id="tab-free" type="button" class="mode-tab active">自由认色</button>
@@ -590,6 +725,10 @@
         <button id="tab-octave" type="button" class="mode-tab">八度扩展</button>
         <button id="tab-poly" type="button" class="mode-tab">任意多音</button>
       </nav>
+      <button id="childLockBtn" type="button" class="child-lock-btn" aria-label="儿童锁（长按开关）" title="长按开关儿童锁">
+        <span class="lock-fill"></span>
+        <span id="childLockIcon" class="lock-icon">🔓</span>
+      </button>
       <button id="settingsGearBtn" type="button" class="settings-gear-btn" aria-label="设置">⚙️</button>
     </div>
 
@@ -611,8 +750,22 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button id="vibToggleBtn" type="button" class="mini-btn active">📳 <span id="vibText">震动开</span></button>
           <button id="resetCatsBtn" type="button" class="mini-btn">🐱 <span id="gatherText">集合猫咪</span></button>
+          <button id="importSpriteBtn" type="button" class="mini-btn active">📦 <span id="importSpriteText">导入素材(.zip/.png)</span></button>
+          <button id="hdSmoothBtn" type="button" class="mini-btn active">✨ <span id="hdSmoothText">高清画质</span></button>
+          <input id="spriteFileInput" type="file" accept=".zip,application/zip,image/png" multiple style="display:none;">
         </div>
         <span id="voiceCountBadge" class="voice-badge">🔊 0/24</span>
+      </div>
+      <div id="spriteStatusRow" style="font-size:11px;color:var(--text-sub);display:none;"></div>
+      <div id="spriteRowConfig" style="display:none;flex-direction:column;gap:6px;padding-top:4px;border-top:1px dashed #DFD6C3;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+          <span style="font-weight:800;color:var(--text-main);">🎬 奥利奥猫动作行号（从第 1 行起）</span>
+          <button id="toggleAnimListBtn" type="button" class="mini-btn" style="display:none;padding:3px 8px;font-size:11px;">🖼️ 查看动作列表图</button>
+        </div>
+        <div id="spriteRowSteppers" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+        <div id="animListPreviewWrap" style="display:none;max-height:180px;overflow:auto;border:1px solid var(--border);border-radius:8px;background:#FFFFFF;padding:4px;">
+          <img id="animListPreviewImg" alt="Cat Animation List" style="width:100%;height:auto;display:block;image-rendering:pixelated;">
+        </div>
       </div>
     </section>
   </header>
@@ -657,32 +810,47 @@
     zh: {
       modes: { free: '自由认色', quiz: '盲听猜色', decomp: '和弦分解', single: '单音分化', octave: '八度扩展', poly: '任意多音' },
       stageFmt: (n) => `${n}阶 · ${n}只猫`,
-      vibOn: '震动开', vibOff: '震动关', gather: '集合猫咪',
+      vibOn: '震动开', vibOff: '震动关', gather: '集合猫咪', importSprite: '导入素材(.zip/.png)',
       play: '播放题目', replay: '重播题目', next: '下一题 →',
       listenHint: '仔细听，选出正确答案～', correct: '🎉 答对了！', wrong: '🤔 不对哦，再听一遍～',
       wrongOct: '🎵 音名对啦，但八度不对哦～', cooldown: '冷静听一听',
       freePlay: '自由试听', blindTest: '盲听测试', check: '提交答案',
-      white7: '白键 7 音', all12: '全 12 音'
+      white7: '白键 7 音', all12: '全 12 音',
+      wholeChord: '🎹 整和弦', arpeggio: '🎵 顺序分解',
+      lockOn: '🔒 儿童锁已开启（长按锁头解锁）',
+      lockOff: '🔓 儿童锁已关闭',
+      lockHoldHint: '按住锁头 1.2 秒可开启/关闭儿童锁',
+      lockBlocked: '🔒 儿童锁已开启，长按右上角锁头解锁'
     },
     en: {
       modes: { free: 'Free Cats', quiz: 'Color Quiz', decomp: 'Chord Notes', single: 'Single Note', octave: 'Octaves', poly: 'Polyphonic' },
       stageFmt: (n) => `Lv.${n} · ${n} Cats`,
-      vibOn: 'Vibe On', vibOff: 'Vibe Off', gather: 'Gather Cats',
+      vibOn: 'Vibe On', vibOff: 'Vibe Off', gather: 'Gather Cats', importSprite: 'Import (.zip/.png)',
       play: 'Play', replay: 'Replay', next: 'Next →',
       listenHint: 'Listen carefully and choose!', correct: '🎉 Correct!', wrong: '🤔 Not quite, listen again!',
       wrongOct: '🎵 Right note, wrong octave!', cooldown: 'Wait',
       freePlay: 'Free Play', blindTest: 'Quiz Mode', check: 'Check',
-      white7: 'White 7', all12: 'All 12'
+      white7: 'White 7', all12: 'All 12',
+      wholeChord: '🎹 Chord', arpeggio: '🎵 Arpeggio',
+      lockOn: '🔒 Child Lock ON (Hold lock to unlock)',
+      lockOff: '🔓 Child Lock OFF',
+      lockHoldHint: 'Hold lock for 1.2s to toggle Child Lock',
+      lockBlocked: '🔒 Locked! Hold the lock button to unlock'
     },
     es: {
       modes: { free: 'Gatos Libres', quiz: 'Quiz Color', decomp: 'Descomponer', single: 'Una Nota', octave: 'Octavas', poly: 'Polifónico' },
       stageFmt: (n) => `Nv.${n} · ${n} Gatos`,
-      vibOn: 'Vibrar Sí', vibOff: 'Vibrar No', gather: 'Reunir Gatos',
+      vibOn: 'Vibrar Sí', vibOff: 'Vibrar No', gather: 'Reunir Gatos', importSprite: 'Importar (.zip/.png)',
       play: 'Reproducir', replay: 'Repetir', next: 'Siguiente →',
       listenHint: '¡Escucha y elige!', correct: '🎉 ¡Correcto!', wrong: '🤔 ¡Intenta de nuevo!',
       wrongOct: '🎵 Nota correcta, octava distinta', cooldown: 'Espera',
       freePlay: 'Libre', blindTest: 'Examen', check: 'Comprobar',
-      white7: 'Blancas 7', all12: 'Todas 12'
+      white7: 'Blancas 7', all12: 'Todas 12',
+      wholeChord: '🎹 Acorde', arpeggio: '🎵 Arpegio',
+      lockOn: '🔒 Bloqueo infantil activado (mantén para desbloquear)',
+      lockOff: '🔓 Bloqueo infantil desactivado',
+      lockHoldHint: 'Mantén pulsado 1.2s para activar/desactivar',
+      lockBlocked: '🔒 Bloqueado: mantén pulsado el candado'
     }
   };
 
@@ -800,13 +968,13 @@
         cleaned: false,
         releaseFast: () => {
           if (voice.cleaned) return;
-          const t = this.ctx.currentTime;
+          const t0 = this.ctx.currentTime;
           try {
-            env.gain.cancelScheduledValues(t);
-            env.gain.setValueAtTime(Math.max(0.0001, env.gain.value), t);
-            env.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-            osc1.stop(t + 0.11);
-            osc2.stop(t + 0.11);
+            env.gain.cancelScheduledValues(t0);
+            env.gain.setValueAtTime(Math.max(0.0001, env.gain.value), t0);
+            env.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+            osc1.stop(t0 + 0.11);
+            osc2.stop(t0 + 0.11);
           } catch (_) {}
           setTimeout(() => voice.cleanup(), 140);
         },
@@ -838,7 +1006,6 @@
       });
     }
 
-    // 欢呼鼓掌 + 闪亮号角庆祝音效（所有节点播放后自动 disconnect 回收，零卡顿）
     playCelebration(level = 'moon') {
       this.ensureContext();
       if (!this.ctx || !this.master) return;
@@ -850,466 +1017,98 @@
           ? [523.25, 659.25, 783.99, 1046.50, 1318.51]
           : [523.25, 659.25, 783.99, 1046.50];
 
-      // 明亮上行琶音欢呼
       fanfare.forEach((freq, i) => {
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
-        const start = now + i * 0.075;
-        const dur = i === fanfare.length - 1 ? 0.65 : 0.28;
-        osc.type = i === fanfare.length - 1 ? 'triangle' : 'sine';
-        osc.frequency.setValueAtTime(freq, start);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(0.20, start + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        const t0 = now + i * 0.085;
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(0.18, t0 + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.42);
         osc.connect(gain);
         gain.connect(this.master);
-        osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
-        osc.start(start);
-        osc.stop(start + dur + 0.02);
+        osc.onended = () => {
+          try { osc.disconnect(); gain.disconnect(); } catch (_) {}
+        };
+        osc.start(t0);
+        osc.stop(t0 + 0.45);
       });
-
-      // 轻量级清脆鼓掌噪声
-      const clapCount = level === 'crown' ? 14 : level === 'sun' ? 10 : 7;
-      const bufSize = Math.floor(this.ctx.sampleRate * 0.06);
-      const noiseBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
-      const data = noiseBuf.getChannelData(0);
-      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
-
-      for (let i = 0; i < clapCount; i++) {
-        const src = this.ctx.createBufferSource();
-        src.buffer = noiseBuf;
-        const bp = this.ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.frequency.setValueAtTime(1100 + Math.random() * 900, now);
-        bp.Q.setValueAtTime(1.4, now);
-        const cg = this.ctx.createGain();
-        const t0 = now + 0.12 + i * 0.085 + Math.random() * 0.03;
-        cg.gain.setValueAtTime(0.0001, t0);
-        cg.gain.linearRampToValueAtTime(0.14 + Math.random() * 0.08, t0 + 0.006);
-        cg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.055);
-        src.connect(bp);
-        bp.connect(cg);
-        cg.connect(this.master);
-        src.onended = () => { try { src.disconnect(); bp.disconnect(); cg.disconnect(); } catch (_) {} };
-        src.start(t0);
-        src.stop(t0 + 0.06);
-      }
     }
 
-    // 柔和的答错提示音（低音下行两音，播放后自动 disconnect 回收）
     playWrong() {
       this.ensureContext();
       if (!this.ctx || !this.master) return;
       const now = this.ctx.currentTime;
-      const notes = [246.94, 196.00]; // B3 -> G3
-      notes.forEach((freq, i) => {
+      [196, 174.61].forEach((freq, i) => {
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
-        const start = now + i * 0.12;
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, start);
-        osc.frequency.exponentialRampToValueAtTime(freq * 0.94, start + 0.22);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(0.24, start + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.26);
+        const t0 = now + i * 0.11;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(0.18, t0 + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.22);
         osc.connect(gain);
         gain.connect(this.master);
-        osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
-        osc.start(start);
-        osc.stop(start + 0.28);
+        osc.onended = () => {
+          try { osc.disconnect(); gain.disconnect(); } catch (_) {}
+        };
+        osc.start(t0);
+        osc.stop(t0 + 0.25);
       });
     }
   }
 
   const piano = new ProPianoEngine();
 
-  /* ==================== 4. 应用状态 ==================== */
+  /* ==================== 4. 全局训练状态与运行变量 ==================== */
   const state = {
     lang: 'zh',
+    mode: 'free',
     stage: 3,
-    mode: 'free',          // 'free' | 'quiz' | 'decomp' | 'single' | 'octave' | 'poly'
     settingsOpen: false,
+    childLocked: false,
     vibrationOn: true,
     stars: 0,
-    decompSelectedId: 'C',
-
-    // 盲听通用状态
     quizTargetId: null,
     quizPlayed: false,
     quizWaitingNext: false,
-    cooldownUntil: 0,
-
-    // 钢琴进阶模式状态
-    pianoSubMode: 'quiz',  // 'free' | 'quiz'
-    octavePreset: '3-5',   // '3-5' | '2-6' | '2&6'
+    decompSelectedId: 'C',
+    pianoSubMode: 'free',
+    octavePreset: '3-5',
     polyCount: 2,
     polyWhiteOnly: true,
     targetMidis: [],
     selectedMidis: [],
+    cooldownUntil: 0,
     timers: []
   };
 
   let cats = [];
   let rafId = null;
   let lastFrameTime = 0;
+  let lockToastTimer = null;
 
-  const t = (k) => I18N[state.lang][k];
-  const clearTimers = () => { state.timers.forEach(id => clearTimeout(id)); state.timers = []; };
-  const getActiveChords = () => EGUCHI_14.slice(0, state.stage);
+  /* ==================== 5. 通用工具函数与集星勋章逻辑 ==================== */
+  function t(key) {
+    return (I18N[state.lang] && I18N[state.lang][key]) || I18N.zh[key] || key;
+  }
+
+  function getActiveChords() {
+    return EGUCHI_14.slice(0, state.stage);
+  }
+
+  function clearTimers() {
+    state.timers.forEach(id => clearTimeout(id));
+    state.timers = [];
+  }
 
   function triggerHaptic(pattern) {
     if (!state.vibrationOn) return;
-    try { if (navigator && navigator.vibrate) navigator.vibrate(pattern); } catch (_) {}
-  }
-
-  /* ==================== 5. QQ 式 5 进制勋章条 ==================== */
-  function renderMedals() {
-    let rem = Math.max(0, state.stars);
-    const crowns = Math.floor(rem / 125); rem %= 125;
-    const suns = Math.floor(rem / 25); rem %= 25;
-    const moons = Math.floor(rem / 5); rem %= 5;
-    const stars = rem;
-    const left = document.getElementById('medalLeft');
-    const right = document.getElementById('medalRight');
-    if (left) {
-      left.textContent = '👑'.repeat(Math.min(crowns, 5)) + '☀️'.repeat(suns) + '🌙'.repeat(moons) + '⭐'.repeat(stars);
-    }
-    if (right) right.textContent = `${state.stars} ★`;
-  }
-
-  // 答对加星并检测是否触发 5/25/125 勋章升级欢呼
-  function awardStarWithCelebration() {
-    const prev = state.stars;
-    state.stars += 1;
-    renderMedals();
-
-    if (Math.floor(state.stars / 125) > Math.floor(prev / 125)) {
-      piano.playCelebration('crown');
-      triggerHaptic([60, 40, 80, 40, 120]);
-      return '👑 皇冠升级！太厉害啦！';
-    }
-    if (Math.floor(state.stars / 25) > Math.floor(prev / 25)) {
-      piano.playCelebration('sun');
-      triggerHaptic([50, 35, 70, 35, 90]);
-      return '☀️ 太阳升级！棒极了！';
-    }
-    if (Math.floor(state.stars / 5) > Math.floor(prev / 5)) {
-      piano.playCelebration('moon');
-      triggerHaptic([40, 30, 60]);
-      return '🌙 月亮升级！继续加油！';
-    }
-    return '';
-  }
-
-  /* ==================== 6. 治愈系软萌猫咪 SVG 渲染（正面 & 侧面双视角） ==================== */
-  function buildFullCatCharacterSVG(chord, mood = 'normal', viewAngle = 'front') {
-    const fur = chord.bg;
-    const isLight = ['#FDD835', '#9CCC65', '#FFCC80', '#CE93D8', '#4FC3F7'].includes(fur);
-    const strokeCol = isLight ? '#8C6D46' : '#5D4037';
-    const ink = '#3D312E';
-    const bellyFill = '#FFF8F0';
-    const innerEar = '#FFD1DC';
-    const blushFill = '#FFA7B6';
-    const noseFill = '#FF8FA3';
-
-    if (viewAngle === 'side') {
-      let sideEye = '';
-      if (mood === 'sad') {
-        sideEye = `<path d="M 109 55 L 119 59 L 109 63" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M 119 63 C 122 68, 123 72, 119 74 C 115 72, 116 68, 119 63 Z" fill="#7DD3FC"/>`;
-      } else if (mood === 'happy' || mood === 'cheer') {
-        sideEye = `<path d="M 109 60 Q 115 52 121 60" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>`;
-      } else {
-        sideEye = `<circle cx="115" cy="59" r="5.6" fill="#2D2424"/><circle cx="117" cy="57" r="2.1" fill="#FFFFFF"/>`;
-      }
-
-      return `<svg class="cat-svg" viewBox="0 0 160 156" aria-hidden="true">
-        <g class="cat-body-group"><g class="cat-flip-group">
-          <path class="cat-tail" d="M 38 96 C 16 86, 12 62, 26 56 C 34 52, 38 62, 32 72 C 28 79, 34 86, 44 91 Z" fill="${fur}" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
-          <g class="cat-paw-right">
-            <rect x="44" y="106" width="14" height="24" rx="7" fill="${fur}" stroke="${strokeCol}" stroke-width="2"/>
-            <rect x="86" y="106" width="14" height="24" rx="7" fill="${fur}" stroke="${strokeCol}" stroke-width="2"/>
-          </g>
-          <ellipse cx="74" cy="96" rx="40" ry="20" fill="${fur}" stroke="${strokeCol}" stroke-width="2.2"/>
-          <ellipse cx="74" cy="103" rx="26" ry="10" fill="${bellyFill}" opacity="0.9"/>
-          <g class="cat-paw-left">
-            <rect x="52" y="108" width="14" height="25" rx="7" fill="${fur}" stroke="${strokeCol}" stroke-width="2"/>
-            <rect x="94" y="108" width="14" height="25" rx="7" fill="${fur}" stroke="${strokeCol}" stroke-width="2"/>
-          </g>
-          <g class="cat-ear-l">
-            <path d="M 96 46 C 94 26, 104 18, 113 28 L 118 42 Z" fill="${fur}" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
-            <path d="M 101 42 C 100 31, 106 26, 111 32 L 114 40 Z" fill="${innerEar}"/>
-          </g>
-          <ellipse cx="111" cy="61" rx="26" ry="22" fill="${fur}" stroke="${strokeCol}" stroke-width="2.2"/>
-          <ellipse cx="109" cy="46" rx="11" ry="4" fill="#FFFFFF" opacity="0.25"/>
-          <path d="M 128 63 L 142 60 M 129 68 L 143 69" stroke="${strokeCol}" stroke-width="1.6" stroke-linecap="round"/>
-          <ellipse cx="122" cy="68" rx="6.5" ry="4" fill="${blushFill}" opacity="0.72"/>
-          <ellipse cx="135" cy="63" rx="3.2" ry="2.4" fill="${noseFill}"/>
-          ${sideEye}
-        </g></g></svg>`;
-    }
-
-    let faceFeatures = '';
-    if (mood === 'scruff') {
-      faceFeatures = `<circle cx="60" cy="60" r="8" fill="#FFFFFF" stroke="${strokeCol}" stroke-width="1.8"/><circle cx="59" cy="60" r="3" fill="#2D2424"/>
-        <circle cx="100" cy="60" r="8" fill="#FFFFFF" stroke="${strokeCol}" stroke-width="1.8"/><circle cx="101" cy="60" r="3" fill="#2D2424"/>
-        <ellipse cx="80" cy="72" rx="3.8" ry="4.5" fill="${noseFill}" stroke="${ink}" stroke-width="1.4"/>
-        <path d="M 121 38 Q 127 30 133 38 Q 133 44 127 46 L 127 49" fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/><circle cx="127" cy="54" r="2" fill="#F59E0B"/>`;
-    } else if (mood === 'cheer') {
-      faceFeatures = `<path d="M 52 62 Q 60 51 68 62" fill="none" stroke="${ink}" stroke-width="3.6" stroke-linecap="round"/>
-        <path d="M 92 62 Q 100 51 108 62" fill="none" stroke="${ink}" stroke-width="3.6" stroke-linecap="round"/>
-        <path d="M 73 69 Q 80 80 87 69 Z" fill="#FF9EB5" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/>
-        <path d="M 24 31 L 27.5 23 L 31 31 L 39 34.5 L 31 38 L 27.5 46 L 24 38 L 16 34.5 Z" fill="#FBBF24"/>
-        <path d="M 128 28 L 130.5 22 L 133 28 L 139 30.5 L 133 33 L 130.5 39 L 128 33 L 122 30.5 Z" fill="#FBBF24"/>`;
-    } else if (mood === 'happy') {
-      faceFeatures = `<path d="M 52 61 Q 60 52 68 61" fill="none" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/>
-        <path d="M 92 61 Q 100 52 108 61" fill="none" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/>
-        <path d="M 73 68 Q 80 75 87 68" fill="#FF9EB5" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>
-        <text x="122" y="42" font-size="16" fill="#F59E0B" font-weight="900">♪</text>`;
-    } else if (mood === 'sad') {
-      faceFeatures = `<path d="M 53 56 L 65 61 L 53 66" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M 107 56 L 95 61 L 107 66" fill="none" stroke="${ink}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M 72 74 Q 80 68 88 74" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>
-        <path d="M 118 54 C 122 60, 123 65, 118 67 C 113 65, 114 60, 118 54 Z" fill="#7DD3FC"/>`;
-    } else {
-      faceFeatures = `<circle cx="60" cy="60" r="7.2" fill="#2D2424"/><circle cx="57.5" cy="57.2" r="2.9" fill="#FFFFFF"/><circle cx="62.5" cy="62.5" r="1.4" fill="#FFFFFF"/>
-        <circle cx="100" cy="60" r="7.2" fill="#2D2424"/><circle cx="97.5" cy="57.2" r="2.9" fill="#FFFFFF"/><circle cx="102.5" cy="62.5" r="1.4" fill="#FFFFFF"/>
-        <path d="M 71 69 Q 75.5 74.5 80 69.5 Q 84.5 74.5 89 69" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
-    }
-
-    return `<svg class="cat-svg" viewBox="0 0 160 156" aria-hidden="true">
-      <g class="cat-body-group"><g class="cat-flip-group">
-        <path class="cat-tail" d="M 112 112 C 138 106, 144 78, 130 68 C 122 62, 115 70, 120 80 C 123 87, 118 98, 108 104 Z" fill="${fur}" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/>
-        <ellipse cx="80" cy="108" rx="37" ry="27" fill="${fur}" stroke="${strokeCol}" stroke-width="2.2"/>
-        <ellipse cx="80" cy="112" rx="25" ry="18" fill="${bellyFill}" opacity="0.92"/>
-        <g class="cat-ear-l"><path d="M 38 52 C 34 26, 46 14, 58 23 C 65 28, 70 36, 72 42 Z" fill="${fur}" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/><path d="M 44 47 C 42 32, 49 24, 56 30 C 60 33, 62 38, 63 42 Z" fill="${innerEar}"/></g>
-        <g class="cat-ear-r"><path d="M 122 52 C 126 26, 114 14, 102 23 C 95 28, 90 36, 88 42 Z" fill="${fur}" stroke="${strokeCol}" stroke-width="2.2" stroke-linejoin="round"/><path d="M 116 47 C 118 32, 111 24, 104 30 C 100 33, 98 38, 97 42 Z" fill="${innerEar}"/></g>
-        <ellipse cx="80" cy="59" rx="46" ry="30" fill="${fur}" stroke="${strokeCol}" stroke-width="2.2"/>
-        <ellipse cx="80" cy="36" rx="18" ry="5" fill="#FFFFFF" opacity="0.26"/>
-        <path d="M 22 58 L 36 60 M 20 65 L 36 65" stroke="${strokeCol}" stroke-width="1.8" stroke-linecap="round"/>
-        <path d="M 138 58 L 124 60 M 140 65 L 124 65" stroke="${strokeCol}" stroke-width="1.8" stroke-linecap="round"/>
-        <ellipse cx="47" cy="68" rx="8.5" ry="5" fill="${blushFill}" opacity="${mood === 'happy' || mood === 'cheer' ? '0.9' : '0.68'}"/>
-        <ellipse cx="113" cy="68" rx="8.5" ry="5" fill="${blushFill}" opacity="${mood === 'happy' || mood === 'cheer' ? '0.9' : '0.68'}"/>
-        <ellipse cx="80" cy="64" rx="3.8" ry="2.6" fill="${noseFill}"/>
-        ${faceFeatures}
-      </g>
-      <g class="cat-paw-left"><ellipse cx="52" cy="133" rx="11.5" ry="8.5" fill="${fur}" stroke="${strokeCol}" stroke-width="2"/><ellipse cx="52" cy="134" rx="5.5" ry="3.6" fill="#FFE8EE"/></g>
-      <g class="cat-paw-right"><ellipse cx="108" cy="133" rx="11.5" ry="8.5" fill="${fur}" stroke="${strokeCol}" stroke-width="2"/><ellipse cx="108" cy="134" rx="5.5" ry="3.6" fill="#FFE8EE"/></g>
-      </g></svg>`;
-  }
-
-  /* ==================== 7. 猫猫舞台与物理动画 ==================== */
-  function spawnDustPuff(x, y) {
-    const meadow = document.getElementById('catMeadow');
-    if (!meadow) return;
-    const p = document.createElement('div');
-    p.className = 'dust-puff';
-    p.style.left = `${x}px`; p.style.top = `${y}px`;
-    meadow.appendChild(p);
-    setTimeout(() => p.remove(), 580);
-  }
-
-  function refreshCatVisual(cat) {
-    const key = `${cat.mood}|${cat.viewAngle}`;
-    if (cat.lastVisualKey !== key) {
-      cat.lastVisualKey = key;
-      const w = cat.el.querySelector('.cat-svg-wrap');
-      if (w) w.innerHTML = buildFullCatCharacterSVG(cat.chord, cat.mood, cat.viewAngle);
-    }
-    cat.el.classList.toggle('mood-cheer', cat.mood === 'cheer');
-    cat.el.classList.toggle('mood-scruff', cat.mood === 'scruff');
-    cat.el.classList.toggle('facing-left', cat.facing < 0);
-  }
-
-  function spawnCatsInMeadow() {
-    const meadow = document.getElementById('catMeadow');
-    if (!meadow) return;
-    meadow.innerHTML = '';
-    cats = [];
-    const rect = meadow.getBoundingClientRect();
-    const w = Math.max(300, rect.width || window.innerWidth - 32);
-    const h = Math.max(320, rect.height || 420);
-    const chords = getActiveChords();
-
-    chords.forEach((chord, idx) => {
-      const cols = Math.min(chords.length, Math.max(2, Math.ceil(Math.sqrt(chords.length * 1.4))));
-      const rows = Math.ceil(chords.length / cols);
-      const col = idx % cols, row = Math.floor(idx / cols);
-      const startX = ((col + 0.5) / cols) * (w - 110) + 55;
-      const startY = ((row + 0.5) / rows) * (h - 130) + 80;
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'cat-entity';
-      btn.innerHTML = `<div class="cat-shadow"></div><div class="cat-svg-wrap" style="width:100%;height:100%"></div>`;
-      meadow.appendChild(btn);
-
-      const cat = {
-        id: chord.id,
-        chord,
-        el: btn,
-        x: startX,
-        y: startY,
-        vx: 0,
-        vy: 0,
-        facing: 1,
-        viewAngle: 'front',
-        behavior: 'idle',
-        behaviorTimer: 0.8 + Math.random() * 1.5,
-        mood: 'normal',
-        moodTimer: 0,
-        dragging: false,
-        lastVisualKey: ''
-      };
-      cats.push(cat);
-
-      let downX = 0, downY = 0, moved = false;
-      btn.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        downX = e.clientX; downY = e.clientY; moved = false;
-        cat.dragging = true;
-        cat.dragOffsetX = e.clientX - rect.left - cat.x;
-        cat.dragOffsetY = e.clientY - rect.top - cat.y;
-        cat.el.classList.add('is-dragging');
-        btn.setPointerCapture(e.pointerId);
-      });
-      btn.addEventListener('pointermove', (e) => {
-        if (!cat.dragging) return;
-        const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
-        if (dist > 10) {
-          moved = true;
-          cat.mood = 'scruff';
-          cat.viewAngle = 'front';
-          refreshCatVisual(cat);
-        }
-        const mr = meadow.getBoundingClientRect();
-        cat.x = Math.max(52, Math.min(mr.width - 52, e.clientX - mr.left));
-        cat.y = Math.max(76, Math.min(mr.height - 26, e.clientY - mr.top));
-      });
-      const onUp = (e) => {
-        if (!cat.dragging) return;
-        cat.dragging = false;
-        cat.el.classList.remove('is-dragging');
-        try { btn.releasePointerCapture(e.pointerId); } catch (_) {}
-        if (!moved) {
-          handleCatTap(cat, e);
-        } else {
-          cat.mood = 'normal';
-          spawnDustPuff(cat.x, cat.y + 8);
-          refreshCatVisual(cat);
-        }
-      };
-      btn.addEventListener('pointerup', onUp);
-      btn.addEventListener('pointercancel', onUp);
-
-      refreshCatVisual(cat);
-    });
-    updateCatHighlights();
-  }
-
-  function applyTheme(type, smoothFade = false, colorHex = null, origin = null) {
-    const body = document.getElementById('appBody');
-    const layer = document.getElementById('watercolorBloomLayer');
-    if (!body || !layer) return;
-    body.classList.toggle('fading-out-theme', !!smoothFade);
-    if (!type) {
-      if (smoothFade) layer.classList.add('watercolor-bloom-fadeout');
-      else { layer.classList.remove('watercolor-bloom-active', 'watercolor-bloom-fadeout'); layer.style.opacity = '0'; }
-      body.style.backgroundColor = '#FAF6F0';
-      return;
-    }
-    if (type === 'wrong') {
-      layer.classList.remove('watercolor-bloom-active', 'watercolor-bloom-fadeout');
-      layer.style.opacity = '0';
-      body.style.backgroundColor = '#7A7168';
-      return;
-    }
-    if (type === 'correct' && colorHex) {
-      const cx = origin ? origin.x : window.innerWidth / 2;
-      const cy = origin ? origin.y : window.innerHeight / 2;
-      const maxR = Math.max(Math.hypot(cx, cy), Math.hypot(window.innerWidth - cx, cy), Math.hypot(cx, window.innerHeight - cy), Math.hypot(window.innerWidth - cx, window.innerHeight - cy)) * 1.42;
-      const d = Math.ceil(maxR * 2);
-      layer.classList.remove('watercolor-bloom-active', 'watercolor-bloom-fadeout');
-      layer.style.left = `${cx}px`; layer.style.top = `${cy}px`;
-      layer.style.width = `${d}px`; layer.style.height = `${d}px`;
-      layer.style.borderRadius = '50%';
-      layer.style.background = `radial-gradient(circle, ${colorHex} 0%, ${colorHex} 52%, ${colorHex}E0 68%, ${colorHex}80 84%, ${colorHex}00 100%)`;
-      void layer.offsetWidth;
-      layer.classList.add('watercolor-bloom-active');
-    }
-  }
-
-  /* ==================== 8. 和弦分解（整和弦 / 逐音分解 + 3 大键） ==================== */
-  function renderDecompStrip() {
-    const strip = document.getElementById('decompStrip');
-    if (!strip) return;
-    if (state.mode !== 'decomp') { strip.style.display = 'none'; return; }
-    strip.style.display = 'flex';
-    const sel = getActiveChords().find(c => c.id === state.decompSelectedId) || getActiveChords()[0];
-    state.decompSelectedId = sel.id;
-    strip.innerHTML = '';
-
-    // 顶部控制栏：当前和弦标识 + “整和弦”与“逐音分解”两个按键
-    const ctrlRow = document.createElement('div');
-    ctrlRow.className = 'decomp-controls-row';
-    ctrlRow.innerHTML = `
-      <div style="display:flex;align-items:center;gap:6px;min-width:0;">
-        <span style="width:16px;height:16px;border-radius:5px;background:${sel.bg};display:inline-block;flex-shrink:0;"></span>
-        <span style="font-size:14px;font-weight:900;color:var(--text-main);">${sel.chord}</span>
-        <span style="font-size:11.5px;font-weight:700;color:var(--text-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${sel.notesLabel}</span>
-      </div>
-      <div style="display:flex;gap:8px;flex-shrink:0;">
-        <button id="decompWholeBtn" type="button" class="mini-btn" style="font-size:14px;font-weight:800;padding:8px 14px;border-radius:11px;">🎹 整和弦</button>
-        <button id="decompArpBtn" type="button" class="mini-btn active" style="font-size:14px;font-weight:800;padding:8px 14px;border-radius:11px;">🎵 逐音分解</button>
-      </div>
-    `;
-    strip.appendChild(ctrlRow);
-
-    const keysRow = document.createElement('div');
-    keysRow.className = 'decomp-keys-row';
-    const keyEls = [];
-    sel.pills.forEach((pill) => {
-      const k = document.createElement('button');
-      k.type = 'button'; k.className = 'decomp-big-key';
-      k.style.backgroundColor = sel.bg; k.style.color = sel.fg;
-      k.innerHTML = `<span style="font-size:18px;font-weight:900">${pill.s}</span><span style="font-size:11px;opacity:0.85">${pill.p}</span>`;
-      k.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        const v = piano.playNote(pill.m, 0, 0.78, 5.5);
-        k.classList.add('lit');
-        const rel = () => { k.classList.remove('lit'); if (v) v.releaseFast(); };
-        k.addEventListener('pointerup', rel, { once: true });
-        k.addEventListener('pointercancel', rel, { once: true });
-      });
-      keyEls.push(k);
-      keysRow.appendChild(k);
-    });
-    strip.appendChild(keysRow);
-
-    const wholeBtn = ctrlRow.querySelector('#decompWholeBtn');
-    const arpBtn = ctrlRow.querySelector('#decompArpBtn');
-    if (wholeBtn) {
-      wholeBtn.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        piano.playChord(sel.midi, 0.76, 2.4);
-      });
-    }
-    if (arpBtn) {
-      arpBtn.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        clearTimers();
-        sel.pills.forEach((pill, idx) => {
-          state.timers.push(setTimeout(() => {
-            piano.playNote(pill.m, 0, 0.78, 1.8);
-            const el = keyEls[idx];
-            if (el) {
-              el.classList.add('lit');
-              state.timers.push(setTimeout(() => el.classList.remove('lit'), 320));
-            }
-          }, idx * 320));
-        });
-      });
-    }
+    try {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch (_) {}
   }
 
   function setFeedback(text, color = null) {
@@ -1319,68 +1118,993 @@
     el.style.color = color || 'var(--text-sub)';
   }
 
-  function handleCatTap(cat, e) {
-    const chord = cat.chord;
-    if (state.mode === 'free') {
-      piano.playChord(chord.midi, 0.72, 2.8);
-      cat.mood = 'happy'; cat.viewAngle = 'front'; cat.moodTimer = 1.2; cat.behavior = 'idle'; cat.behaviorTimer = 1.4;
-      refreshCatVisual(cat);
+  function showLockToast(msg) {
+    const toast = document.getElementById('lockToast');
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add('show');
+    if (lockToastTimer) clearTimeout(lockToastTimer);
+    lockToastTimer = setTimeout(() => {
+      toast.classList.remove('show');
+    }, 1800);
+  }
+
+  function nudgeLockButton() {
+    const btn = document.getElementById('childLockBtn');
+    if (!btn) return;
+    btn.classList.remove('shake');
+    void btn.offsetWidth;
+    btn.classList.add('shake');
+    showLockToast(t('lockBlocked'));
+    triggerHaptic([20, 30, 20]);
+  }
+
+  function applyChildLockUI() {
+    const topBar = document.getElementById('topBar');
+    const btn = document.getElementById('childLockBtn');
+    const icon = document.getElementById('childLockIcon');
+    if (topBar) topBar.classList.toggle('child-locked', state.childLocked);
+    if (btn) btn.classList.toggle('locked', state.childLocked);
+    if (icon) icon.textContent = state.childLocked ? '🔒' : '🔓';
+  }
+
+  function bindChildLock() {
+    const btn = document.getElementById('childLockBtn');
+    if (!btn) return;
+    const HOLD_MS = 1200;
+    let holdTimer = null;
+    let toggledDuringHold = false;
+
+    const cancelHold = (isPointerUp) => {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+        if (isPointerUp && !toggledDuringHold) {
+          showLockToast(t('lockHoldHint'));
+        }
+      }
+      btn.classList.remove('holding');
+    };
+
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      toggledDuringHold = false;
+      btn.classList.remove('holding');
+      void btn.offsetWidth;
+      btn.classList.add('holding');
+      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+
+      holdTimer = setTimeout(() => {
+        holdTimer = null;
+        toggledDuringHold = true;
+        btn.classList.remove('holding');
+        state.childLocked = !state.childLocked;
+
+        if (state.childLocked && state.settingsOpen) {
+          state.settingsOpen = false;
+          document.getElementById('settingsDrawer').classList.remove('open');
+          document.getElementById('settingsGearBtn').classList.remove('open');
+        }
+
+        applyChildLockUI();
+        triggerHaptic([35, 40, 50]);
+        showLockToast(state.childLocked ? t('lockOn') : t('lockOff'));
+      }, HOLD_MS);
+    });
+
+    btn.addEventListener('pointerup', () => cancelHold(true));
+    btn.addEventListener('pointercancel', () => cancelHold(false));
+    btn.addEventListener('lostpointercapture', () => cancelHold(false));
+  }
+
+  function renderMedals() {
+    const left = document.getElementById('medalLeft');
+    const right = document.getElementById('medalRight');
+    if (!left || !right) return;
+    const total = Math.max(0, state.stars);
+    const crowns = Math.floor(total / 25);
+    const suns = Math.floor((total % 25) / 5);
+    const stars = total % 5;
+    left.textContent = '👑'.repeat(crowns) + '☀️'.repeat(suns) + '⭐'.repeat(stars);
+    right.textContent = `${total} ★`;
+  }
+
+  function awardStarWithCelebration() {
+    state.stars += 1;
+    renderMedals();
+    if (state.stars % 25 === 0) {
+      piano.playCelebration('crown');
+      triggerHaptic([40, 50, 40, 50, 90]);
+      return `👑 太棒了！集满 ${state.stars} 颗星获得皇冠！`;
+    }
+    if (state.stars % 5 === 0) {
+      piano.playCelebration('sun');
+      triggerHaptic([35, 45, 70]);
+      return `☀️ 厉害！已集满 ${state.stars} 颗星！`;
+    }
+    return null;
+  }
+
+  /* ==================== 6. 高清卡通猫咪序列帧引擎（支持 CatnDog.zip 与精灵表导入） ==================== */
+  const ROW_MAP_STORAGE_KEY = 'eguchi_oreo_cat_row_map_v1';
+  const ACTION_META = [
+    { key: 'idle',    label: '待机' },
+    { key: 'walk',    label: '走路' },
+    { key: 'run',     label: '奔跑' },
+    { key: 'meow',    label: '欢呼' },
+    { key: 'stretch', label: '拎起' }
+  ];
+
+  let actionRowMap = { idle: 0, walk: 4, run: 5, meow: 2, stretch: 7 };
+  try {
+    const savedMap = JSON.parse(localStorage.getItem(ROW_MAP_STORAGE_KEY) || 'null');
+    if (savedMap && typeof savedMap === 'object') actionRowMap = { ...actionRowMap, ...savedMap };
+  } catch (_) {}
+
+  let slicedRows = [];
+  let spriteCache = {};
+  let recoloredSpriteCache = {};
+  let spritePackAvailable = false;
+  let spritePackType = 'none';
+  let animListImgUrl = null;
+  let hdSmoothEnabled = true;
+  const SPRITE_DISPLAY_SIZE = 136;
+
+  function saveRowMap() {
+    try { localStorage.setItem(ROW_MAP_STORAGE_KEY, JSON.stringify(actionRowMap)); } catch (_) {}
+  }
+
+  function setSpriteStatus(msg, isOk = true) {
+    const el = document.getElementById('spriteStatusRow');
+    if (!el) return;
+    el.style.display = msg ? 'block' : 'none';
+    el.style.color = isOk ? '#2A523F' : '#B91C1C';
+    el.textContent = msg;
+  }
+
+  function hexToRgb(hex) {
+    const clean = (hex || '#E53935').replace('#', '');
+    const num = parseInt(clean, 16);
+    return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+  }
+
+  function rgbToHsl(r, g, b) {
+    const rn = r / 255, gn = g / 255, bn = b / 255;
+    const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+    const l = (max + min) * 0.5;
+    if (max === min) return { h: 0, s: 0, l };
+    const d = max - min;
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    let h = 0;
+    if (max === rn) h = ((gn - bn) / d + (gn < bn ? 6 : 0)) * 60;
+    else if (max === gn) h = ((bn - rn) / d + 2) * 60;
+    else h = ((rn - gn) / d + 4) * 60;
+    return { h, s, l };
+  }
+
+  function recolorHDCartoonCanvas(srcCanvas, chord) {
+    const w = srcCanvas.width, h = srcCanvas.height;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(srcCanvas, 0, 0);
+
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const data = imgData.data;
+    const target = hexToRgb(chord.bg);
+    const isBlackCat = chord.id === 'Am';
+
+    for (let i = 0; i < data.length; i += 4) {
+      const a = data[i + 3];
+      if (a < 18) continue;
+
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const { h: hue, s: sat, l: lum } = rgbToHsl(r, g, b);
+
+      if (lum < 0.21) continue;
+      if (lum > 0.85 && sat < 0.26) continue;
+      if (hue >= 70 && hue <= 190 && sat > 0.20) continue;
+      if ((hue >= 332 || hue <= 12) && sat > 0.25 && lum > 0.56) continue;
+
+      if (isBlackCat) {
+        const k = Math.max(0.16, Math.min(0.46, 0.14 + lum * 0.42));
+        data[i]     = Math.round(38 + k * 72);
+        data[i + 1] = Math.round(48 + k * 80);
+        data[i + 2] = Math.round(56 + k * 88);
+      } else {
+        const shade = Math.max(0.42, Math.min(1.24, 0.36 + (lum / 0.56) * 0.68));
+        data[i]     = Math.max(0, Math.min(255, Math.round(target.r * shade)));
+        data[i + 1] = Math.max(0, Math.min(255, Math.round(target.g * shade)));
+        data[i + 2] = Math.max(0, Math.min(255, Math.round(target.b * shade)));
+      }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+    return canvas;
+  }
+
+  function buildHDStripFromImages(imgs) {
+    if (!imgs || imgs.length === 0) return null;
+    const frameCount = imgs.length;
+    const sample = imgs[0];
+    const sw = sample.naturalWidth || sample.width;
+    const sh = sample.naturalHeight || sample.height;
+    if (!sw || !sh) return null;
+
+    const probeW = 128;
+    const probeH = Math.max(32, Math.round(sh * (probeW / sw)));
+    const probe = document.createElement('canvas');
+    probe.width = probeW;
+    probe.height = probeH;
+    const pCtx = probe.getContext('2d', { willReadFrequently: true });
+
+    let minX = probeW, minY = probeH, maxX = 0, maxY = 0;
+    const sampleIndices = [0, Math.floor(frameCount / 2), frameCount - 1];
+    sampleIndices.forEach(idx => {
+      pCtx.clearRect(0, 0, probeW, probeH);
+      pCtx.drawImage(imgs[idx], 0, 0, probeW, probeH);
+      const d = pCtx.getImageData(0, 0, probeW, probeH).data;
+      for (let y = 0; y < probeH; y++) {
+        for (let x = 0; x < probeW; x++) {
+          if (d[(y * probeW + x) * 4 + 3] > 20) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+    });
+
+    const sxRatio = sw / probeW;
+    const syRatio = sh / probeH;
+    const padPx = Math.round(Math.max(sw, sh) * 0.04);
+    const cropX = maxX > minX ? Math.max(0, Math.floor(minX * sxRatio) - padPx) : 0;
+    const cropY = maxY > minY ? Math.max(0, Math.floor(minY * syRatio) - padPx) : 0;
+    const cropW = maxX > minX ? Math.min(sw - cropX, Math.ceil((maxX - minX + 1) * sxRatio) + padPx * 2) : sw;
+    const cropH = maxY > minY ? Math.min(sh - cropY, Math.ceil((maxY - minY + 1) * syRatio) + padPx * 2) : sh;
+
+    const frameSize = Math.min(220, Math.floor(3600 / frameCount));
+    const strip = document.createElement('canvas');
+    strip.width = frameSize * frameCount;
+    strip.height = frameSize;
+    const ctx = strip.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    const fit = Math.min((frameSize - 8) / cropW, (frameSize - 8) / cropH);
+    const dw = Math.round(cropW * fit);
+    const dh = Math.round(cropH * fit);
+    const dxOff = Math.round((frameSize - dw) / 2);
+    const dyOff = frameSize - 4 - dh;
+
+    imgs.forEach((img, i) => {
+      ctx.drawImage(img, cropX, cropY, cropW, cropH, i * frameSize + dxOff, dyOff, dw, dh);
+    });
+
+    return { canvas: strip, frames: frameCount };
+  }
+
+  function loadImageFromUrl(url) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      if (url.startsWith('http')) img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+  }
+
+  function scale2xStrip(srcCanvas, frameCount) {
+    const w = srcCanvas.width;
+    const h = srcCanvas.height;
+    if (!w || !h || w * 2 > 4096 || h * 2 > 512) return srcCanvas;
+
+    const sCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+    const srcImg = sCtx.getImageData(0, 0, w, h);
+    const src32 = new Uint32Array(srcImg.data.buffer);
+
+    const dstCanvas = document.createElement('canvas');
+    dstCanvas.width = w * 2;
+    dstCanvas.height = h * 2;
+    const dCtx = dstCanvas.getContext('2d');
+    const dstImg = dCtx.createImageData(w * 2, h * 2);
+    const dst32 = new Uint32Array(dstImg.data.buffer);
+
+    const frameW = Math.max(1, Math.floor(w / Math.max(1, frameCount)));
+    const dw = w * 2;
+
+    for (let y = 0; y < h; y++) {
+      const yUp = y > 0 ? y - 1 : 0;
+      const yDn = y < h - 1 ? y + 1 : h - 1;
+      const rowOff = y * w;
+      const upOff = yUp * w;
+      const dnOff = yDn * w;
+      const dRow0 = (y * 2) * dw;
+      const dRow1 = (y * 2 + 1) * dw;
+
+      for (let x = 0; x < w; x++) {
+        const fIdx = Math.floor(x / frameW);
+        const fMin = fIdx * frameW;
+        const fMax = Math.min(w - 1, fMin + frameW - 1);
+        const xLt = x > fMin ? x - 1 : fMin;
+        const xRt = x < fMax ? x + 1 : fMax;
+
+        const P = src32[rowOff + x];
+        const A = src32[upOff + x];
+        const D = src32[dnOff + x];
+        const C = src32[rowOff + xLt];
+        const B = src32[rowOff + xRt];
+
+        let e0 = P, e1 = P, e2 = P, e3 = P;
+        if (C !== B && D !== A) {
+          if (C === A) e0 = C;
+          if (A === B) e1 = B;
+          if (C === D) e2 = C;
+          if (D === B) e3 = B;
+        }
+
+        const dx = x * 2;
+        dst32[dRow0 + dx] = e0;
+        dst32[dRow0 + dx + 1] = e1;
+        dst32[dRow1 + dx] = e2;
+        dst32[dRow1 + dx + 1] = e3;
+      }
+    }
+
+    dCtx.putImageData(dstImg, 0, 0);
+    return dstCanvas;
+  }
+
+  function detectNativeGridScale(srcCanvas, frameCount) {
+    const w = srcCanvas.width, h = srcCanvas.height;
+    const frameW = Math.floor(w / Math.max(1, frameCount));
+    const ctx = srcCanvas.getContext('2d', { willReadFrequently: true });
+    const data = ctx.getImageData(0, 0, w, h).data;
+
+    for (const k of [4, 3, 2]) {
+      if (frameW % k !== 0 || h % k !== 0 || frameW / k < 12 || h / k < 12) continue;
+      let checked = 0, matched = 0;
+      for (let by = 0; by < h; by += k) {
+        for (let bx = 0; bx < w; bx += k) {
+          const base = (by * w + bx) * 4;
+          const a0 = data[base + 3];
+          if (a0 < 20) continue;
+          checked++;
+          const r0 = data[base], g0 = data[base + 1], b0 = data[base + 2];
+          let blockSame = true;
+          for (let dy = 0; dy < k && blockSame; dy++) {
+            for (let dx = 0; dx < k; dx++) {
+              const p = ((by + dy) * w + (bx + dx)) * 4;
+              if (Math.abs(data[p] - r0) > 6 || Math.abs(data[p + 1] - g0) > 6 ||
+                  Math.abs(data[p + 2] - b0) > 6 || Math.abs(data[p + 3] - a0) > 12) {
+                blockSame = false;
+                break;
+              }
+            }
+          }
+          if (blockSame) matched++;
+        }
+      }
+      if (checked > 20 && matched / checked >= 0.94) return k;
+    }
+    return 1;
+  }
+
+  function downsampleCanvas(srcCanvas, k) {
+    const w = srcCanvas.width, h = srcCanvas.height;
+    const nw = Math.max(1, Math.floor(w / k));
+    const nh = Math.max(1, Math.floor(h / k));
+    const sCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+    const sData = sCtx.getImageData(0, 0, w, h).data;
+    const dst = document.createElement('canvas');
+    dst.width = nw;
+    dst.height = nh;
+    const dCtx = dst.getContext('2d');
+    const dImg = dCtx.createImageData(nw, nh);
+    const dData = dImg.data;
+    const half = Math.floor(k / 2);
+
+    for (let y = 0; y < nh; y++) {
+      for (let x = 0; x < nw; x++) {
+        const sp = ((y * k + half) * w + (x * k + half)) * 4;
+        const dp = (y * nw + x) * 4;
+        dData[dp] = sData[sp];
+        dData[dp + 1] = sData[sp + 1];
+        dData[dp + 2] = sData[sp + 2];
+        dData[dp + 3] = sData[sp + 3];
+      }
+    }
+    dCtx.putImageData(dImg, 0, 0);
+    return dst;
+  }
+
+  function upscaleToHDCartoon(srcCanvas, frameCount) {
+    let work = srcCanvas;
+    const nativeK = detectNativeGridScale(work, frameCount);
+    if (nativeK > 1) work = downsampleCanvas(work, nativeK);
+
+    for (let p = 0; p < 2; p++) {
+      if (work.width * 2 <= 3072 && work.height * 2 <= 256) {
+        work = scale2xStrip(work, frameCount);
+      }
+    }
+
+    const safeFrames = Math.max(1, frameCount);
+    const targetFrameH = Math.max(96, Math.min(192, Math.floor(3840 / safeFrames)));
+    const dstW = targetFrameH * safeFrames;
+    const dstH = targetFrameH;
+
+    const dst = document.createElement('canvas');
+    dst.width = dstW;
+    dst.height = dstH;
+    const dCtx = dst.getContext('2d', { willReadFrequently: true });
+    dCtx.imageSmoothingEnabled = true;
+    dCtx.imageSmoothingQuality = 'high';
+
+    const srcFrameW = work.width / safeFrames;
+    for (let f = 0; f < safeFrames; f++) {
+      dCtx.drawImage(
+        work,
+        f * srcFrameW, 0, srcFrameW, work.height,
+        f * targetFrameH, 0, targetFrameH, dstH
+      );
+    }
+
+    const imgData = dCtx.getImageData(0, 0, dstW, dstH);
+    const data = imgData.data;
+    const copy = new Uint8ClampedArray(data);
+    const sharpAmount = 0.55;
+
+    for (let y = 0; y < dstH; y++) {
+      const yUp = y > 0 ? y - 1 : 0;
+      const yDn = y < dstH - 1 ? y + 1 : dstH - 1;
+      for (let x = 0; x < dstW; x++) {
+        const idx = (y * dstW + x) * 4;
+        const aNorm = copy[idx + 3] / 255;
+
+        if (aNorm <= 0.24) {
+          data[idx + 3] = 0;
+          continue;
+        }
+        if (aNorm < 0.72) {
+          const tt = (aNorm - 0.24) / 0.48;
+          data[idx + 3] = Math.round(tt * tt * (3 - 2 * tt) * 255);
+        } else {
+          data[idx + 3] = 255;
+        }
+
+        if (aNorm > 0.72 && x > 0 && x < dstW - 1 && y > 0 && y < dstH - 1) {
+          const up = (yUp * dstW + x) * 4;
+          const dn = (yDn * dstW + x) * 4;
+          const lt = (y * dstW + (x - 1)) * 4;
+          const rt = (y * dstW + (x + 1)) * 4;
+          if (copy[up + 3] > 200 && copy[dn + 3] > 200 && copy[lt + 3] > 200 && copy[rt + 3] > 200) {
+            for (let c = 0; c < 3; c++) {
+              const avg = (copy[up + c] + copy[dn + c] + copy[lt + c] + copy[rt + c]) * 0.25;
+              const val = copy[idx + c] + (copy[idx + c] - avg) * sharpAmount;
+              data[idx + c] = val < 0 ? 0 : (val > 255 ? 255 : val);
+            }
+          }
+        }
+      }
+    }
+
+    dCtx.putImageData(imgData, 0, 0);
+    return dst;
+  }
+
+  function getRecoloredSpriteUrl(animKey, chord) {
+    const meta = spriteCache[animKey] || spriteCache.idle;
+    if (!meta || !meta.canvas) return null;
+    const cacheKey = `${spritePackType}_${animKey}_${chord.id}_${hdSmoothEnabled ? 'hd' : 'px'}`;
+    if (recoloredSpriteCache[cacheKey]) return recoloredSpriteCache[cacheKey];
+
+    try {
+      if (spritePackType === 'hd-seq') {
+        const hdCanvas = recolorHDCartoonCanvas(meta.canvas, chord);
+        const outUrl = hdCanvas.toDataURL('image/png');
+        recoloredSpriteCache[cacheKey] = outUrl;
+        return outUrl;
+      }
+
+      const src = meta.canvas;
+      const w = src.width, h = src.height;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(src, 0, 0);
+
+      if (chord.id !== 'Am') {
+        const imageData = ctx.getImageData(0, 0, w, h);
+        const data = imageData.data;
+        const alphaCopy = new Uint8Array(w * h);
+        const lumCopy = new Float32Array(w * h);
+        for (let p = 0; p < w * h; p++) {
+          const i4 = p * 4;
+          alphaCopy[p] = data[i4 + 3];
+          lumCopy[p] = (0.299 * data[i4] + 0.587 * data[i4 + 1] + 0.114 * data[i4 + 2]) / 255;
+        }
+
+        const target = hexToRgb(chord.bg);
+        const isEdgePixel = (x, y) => {
+          if (x === 0 || y === 0 || x === w - 1 || y === h - 1) return true;
+          return (
+            alphaCopy[(y - 1) * w + x] < 20 ||
+            alphaCopy[(y + 1) * w + x] < 20 ||
+            alphaCopy[y * w + (x - 1)] < 20 ||
+            alphaCopy[y * w + (x + 1)] < 20
+          );
+        };
+
+        const isFacialFeaturePixel = (x, y) => {
+          let lightNeighbors = 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              const nx = x + dx, ny = y + dy;
+              if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+              const np = ny * w + nx;
+              if (alphaCopy[np] > 180 && lumCopy[np] > 0.72) lightNeighbors++;
+            }
+          }
+          return lightNeighbors >= 2;
+        };
+
+        for (let y = 0; y < h; y++) {
+          const verticalShade = 1.06 - (y / Math.max(1, h)) * 0.14;
+          for (let x = 0; x < w; x++) {
+            const p = y * w + x;
+            const a = alphaCopy[p];
+            if (a < 20) continue;
+
+            const idx = p * 4;
+            const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+            const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+            const sat = maxC === 0 ? 0 : (maxC - minC) / maxC;
+            const lum = lumCopy[p];
+
+            if (sat > 0.25 && lum > 0.22) continue;
+
+            if (lum > 0.76) {
+              data[idx]     = Math.min(255, Math.round(r * 0.94 + target.r * 0.06));
+              data[idx + 1] = Math.min(255, Math.round(g * 0.94 + target.g * 0.06));
+              data[idx + 2] = Math.min(255, Math.round(b * 0.94 + target.b * 0.06));
+              continue;
+            }
+
+            if (lum < 0.20 && (isEdgePixel(x, y) || isFacialFeaturePixel(x, y))) {
+              data[idx]     = Math.round(target.r * 0.10 + 20);
+              data[idx + 1] = Math.round(target.g * 0.10 + 18);
+              data[idx + 2] = Math.round(target.b * 0.10 + 20);
+              continue;
+            }
+
+            const shade = (0.78 + Math.min(1, lum / 0.62) * 0.42) * verticalShade;
+            data[idx]     = Math.max(0, Math.min(255, Math.round(target.r * shade)));
+            data[idx + 1] = Math.max(0, Math.min(255, Math.round(target.g * shade)));
+            data[idx + 2] = Math.max(0, Math.min(255, Math.round(target.b * shade)));
+          }
+        }
+        ctx.putImageData(imageData, 0, 0);
+      }
+
+      let outCanvas = canvas;
+      if (hdSmoothEnabled) {
+        outCanvas = upscaleToHDCartoon(canvas, meta.frames);
+      }
+
+      const outUrl = outCanvas.toDataURL('image/png');
+      recoloredSpriteCache[cacheKey] = outUrl;
+      return outUrl;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function applyRowMappingToCache() {
+    if (slicedRows.length === 0) return;
+    spritePackType = 'oreo';
+    recoloredSpriteCache = {};
+    spriteCache = {};
+    ACTION_META.forEach(({ key }) => {
+      const idx = Math.max(0, Math.min(slicedRows.length - 1, actionRowMap[key] || 0));
+      actionRowMap[key] = idx;
+      const rowObj = slicedRows[idx];
+      spriteCache[key] = { canvas: rowObj.canvas, frames: rowObj.frames };
+    });
+    spritePackAvailable = true;
+    cats.forEach(c => {
+      c.lastSpriteKey = '';
+      c.spriteFrame = 0;
+      c.el.classList.add('use-sprite');
+      refreshCatVisual(c);
+    });
+    renderSpriteRowConfig();
+  }
+
+  function renderSpriteRowConfig() {
+    const box = document.getElementById('spriteRowConfig');
+    const steppers = document.getElementById('spriteRowSteppers');
+    const toggleBtn = document.getElementById('toggleAnimListBtn');
+    const previewImg = document.getElementById('animListPreviewImg');
+    if (!box || !steppers) return;
+
+    if (slicedRows.length === 0) {
+      box.style.display = 'none';
       return;
     }
-    if (state.mode === 'decomp') {
-      clearTimers();
-      state.decompSelectedId = chord.id;
-      piano.playChord(chord.midi, 0.72, 2.4);
-      cat.mood = 'happy'; cat.viewAngle = 'front'; cat.moodTimer = 1.2;
-      refreshCatVisual(cat);
-      renderDecompStrip();
-      updateCatHighlights();
-      return;
+    box.style.display = 'flex';
+    if (toggleBtn) toggleBtn.style.display = animListImgUrl ? 'inline-block' : 'none';
+    if (previewImg && animListImgUrl) previewImg.src = animListImgUrl;
+
+    steppers.innerHTML = '';
+    ACTION_META.forEach(({ key, label }) => {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:inline-flex;align-items:center;gap:4px;background:#FFFFFF;border:1px solid var(--border);border-radius:8px;padding:2px 6px;font-size:11px;';
+      const curRow = (actionRowMap[key] || 0) + 1;
+      const frames = slicedRows[actionRowMap[key] || 0]?.frames || 1;
+      wrap.innerHTML = `
+        <span style="font-weight:800;color:var(--text-sub);">${label}</span>
+        <button type="button" data-dir="-1" style="border:none;background:#EFE9DD;width:20px;height:20px;border-radius:5px;font-weight:900;cursor:pointer;">−</button>
+        <span style="font-weight:900;min-width:34px;text-align:center;">#${curRow}<small style="opacity:.6">(${frames}f)</small></span>
+        <button type="button" data-dir="1" style="border:none;background:#EFE9DD;width:20px;height:20px;border-radius:5px;font-weight:900;cursor:pointer;">+</button>
+      `;
+      wrap.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const dir = parseInt(btn.dataset.dir, 10);
+          actionRowMap[key] = (actionRowMap[key] + dir + slicedRows.length) % slicedRows.length;
+          saveRowMap();
+          applyRowMappingToCache();
+        });
+      });
+      steppers.appendChild(wrap);
+    });
+  }
+
+  function sliceSpriteSheetImage(img) {
+    try {
+      const w = img.naturalWidth;
+      const h = img.naturalHeight;
+      if (!w || !h) return false;
+
+      const probe = document.createElement('canvas');
+      probe.width = w;
+      probe.height = h;
+      const pCtx = probe.getContext('2d', { willReadFrequently: true });
+      pCtx.drawImage(img, 0, 0);
+      const imgData = pCtx.getImageData(0, 0, w, h);
+      const fullData = imgData.data;
+
+      const corners = [0, (w - 1) * 4, ((h - 1) * w) * 4, ((h - 1) * w + (w - 1)) * 4];
+      const c0r = fullData[corners[0]], c0g = fullData[corners[0] + 1], c0b = fullData[corners[0] + 2], c0a = fullData[corners[0] + 3];
+      const allCornersOpaqueSame = c0a > 220 && corners.every(o =>
+        fullData[o + 3] > 220 &&
+        Math.abs(fullData[o] - c0r) <= 10 &&
+        Math.abs(fullData[o + 1] - c0g) <= 10 &&
+        Math.abs(fullData[o + 2] - c0b) <= 10
+      );
+      if (allCornersOpaqueSame) {
+        for (let i = 0; i < fullData.length; i += 4) {
+          if (Math.abs(fullData[i] - c0r) <= 12 &&
+              Math.abs(fullData[i + 1] - c0g) <= 12 &&
+              Math.abs(fullData[i + 2] - c0b) <= 12) {
+            fullData[i + 3] = 0;
+          }
+        }
+        pCtx.putImageData(imgData, 0, 0);
+      }
+
+      const rowActive = new Uint8Array(h);
+      for (let y = 0; y < h; y++) {
+        const rowOff = y * w * 4;
+        for (let x = 0; x < w; x++) {
+          if (fullData[rowOff + x * 4 + 3] > 20) {
+            rowActive[y] = 1;
+            break;
+          }
+        }
+      }
+
+      const rawBands = [];
+      let inBand = false, bStart = 0;
+      for (let y = 0; y < h; y++) {
+        if (rowActive[y] && !inBand) { inBand = true; bStart = y; }
+        else if (!rowActive[y] && inBand) { inBand = false; rawBands.push({ y0: bStart, y1: y - 1 }); }
+      }
+      if (inBand) rawBands.push({ y0: bStart, y1: h - 1 });
+
+      const sigBands = rawBands.filter(b => (b.y1 - b.y0 + 1) >= 4);
+      if (sigBands.length === 0) return false;
+
+      const heights = sigBands.map(b => b.y1 - b.y0 + 1).sort((a, b) => a - b);
+      const medH = heights[Math.floor(heights.length * 0.6)] || heights[0];
+
+      const mergedBands = [];
+      for (let i = 0; i < sigBands.length; i++) {
+        const cur = { ...sigBands[i] };
+        const curH = cur.y1 - cur.y0 + 1;
+        if (curH < medH * 0.45 && i + 1 < sigBands.length && (sigBands[i + 1].y0 - cur.y1) <= medH * 0.5) {
+          sigBands[i + 1] = { y0: cur.y0, y1: sigBands[i + 1].y1 };
+          continue;
+        }
+        if (mergedBands.length > 0 && curH < medH * 0.45 && (cur.y0 - mergedBands[mergedBands.length - 1].y1) <= medH * 0.5) {
+          mergedBands[mergedBands.length - 1].y1 = cur.y1;
+          continue;
+        }
+        mergedBands.push(cur);
+      }
+
+      const finalBands = [];
+      mergedBands.forEach(b => {
+        const bh = b.y1 - b.y0 + 1;
+        if (medH >= 12 && bh > medH * 1.85) {
+          const splitN = Math.round(bh / medH);
+          const step = bh / splitN;
+          for (let k = 0; k < splitN; k++) {
+            finalBands.push({
+              y0: Math.round(b.y0 + k * step),
+              y1: Math.min(h - 1, Math.round(b.y0 + (k + 1) * step) - 1)
+            });
+          }
+        } else if (bh >= 8) {
+          finalBands.push(b);
+        }
+      });
+
+      const allRowsBoxes = [];
+      const frameDims = [];
+
+      finalBands.forEach(band => {
+        const bh = band.y1 - band.y0 + 1;
+        const colActive = new Uint8Array(w);
+        for (let x = 0; x < w; x++) {
+          for (let y = band.y0; y <= band.y1; y++) {
+            if (fullData[(y * w + x) * 4 + 3] > 20) {
+              colActive[x] = 1;
+              break;
+            }
+          }
+        }
+
+        const rawSegs = [];
+        let inSeg = false, sStart = 0;
+        for (let x = 0; x < w; x++) {
+          if (colActive[x] && !inSeg) { inSeg = true; sStart = x; }
+          else if (!colActive[x] && inSeg) { inSeg = false; rawSegs.push({ x0: sStart, x1: x - 1 }); }
+        }
+        if (inSeg) rawSegs.push({ x0: sStart, x1: w - 1 });
+
+        const mergedSegs = [];
+        const mergeGap = Math.max(2, Math.round(bh * 0.12));
+        rawSegs.forEach(seg => {
+          if (mergedSegs.length > 0 && seg.x0 - mergedSegs[mergedSegs.length - 1].x1 <= mergeGap) {
+            mergedSegs[mergedSegs.length - 1].x1 = seg.x1;
+          } else {
+            mergedSegs.push({ ...seg });
+          }
+        });
+
+        const validSegs = mergedSegs.filter(s => (s.x1 - s.x0 + 1) >= 6);
+        if (validSegs.length === 0) return;
+        if (validSegs.length === 1 && (validSegs[0].x1 - validSegs[0].x0 + 1) > bh * 3.8) return;
+
+        const widths = validSegs.map(s => s.x1 - s.x0 + 1).sort((a, b) => a - b);
+        const medW = widths[Math.floor(widths.length * 0.5)] || bh;
+        const rowBoxes = [];
+
+        validSegs.forEach(seg => {
+          const sw = seg.x1 - seg.x0 + 1;
+          const parts = (medW >= 12 && sw > medW * 1.85) ? Math.round(sw / medW) : 1;
+          const step = sw / parts;
+          for (let p = 0; p < parts; p++) {
+            const fx0 = Math.round(seg.x0 + p * step);
+            const fx1 = Math.min(w - 1, Math.round(seg.x0 + (p + 1) * step) - 1);
+            let fy0 = band.y1, fy1 = band.y0;
+            for (let y = band.y0; y <= band.y1; y++) {
+              for (let x = fx0; x <= fx1; x++) {
+                if (fullData[(y * w + x) * 4 + 3] > 20) {
+                  if (y < fy0) fy0 = y;
+                  if (y > fy1) fy1 = y;
+                  break;
+                }
+              }
+            }
+            if (fy1 >= fy0) {
+              const fw = fx1 - fx0 + 1;
+              const fh = fy1 - fy0 + 1;
+              frameDims.push(Math.max(fw, fh));
+              rowBoxes.push({ x0: fx0, y0: fy0, w: fw, h: fh });
+            }
+          }
+        });
+
+        if (rowBoxes.length > 0) allRowsBoxes.push(rowBoxes);
+      });
+
+      if (allRowsBoxes.length === 0 || frameDims.length === 0) return false;
+
+      frameDims.sort((a, b) => a - b);
+      const refDim = Math.max(16, frameDims[Math.floor(frameDims.length * 0.9)] || frameDims[frameDims.length - 1]);
+      const pad = Math.max(2, Math.round(refDim * 0.12));
+      const normSize = Math.min(128, refDim + pad * 2);
+      const scale = Math.min(1, (normSize - pad * 2) / refDim);
+
+      const nextRows = allRowsBoxes.map((boxes, rIdx) => {
+        const rowCanvas = document.createElement('canvas');
+        rowCanvas.width = boxes.length * normSize;
+        rowCanvas.height = normSize;
+        const rCtx = rowCanvas.getContext('2d');
+        rCtx.imageSmoothingEnabled = false;
+
+        boxes.forEach((box, fIdx) => {
+          const fitScale = Math.min(scale, (normSize - pad * 2) / Math.max(box.w, box.h));
+          const dw = Math.max(1, Math.round(box.w * fitScale));
+          const dh = Math.max(1, Math.round(box.h * fitScale));
+          const dx = fIdx * normSize + Math.round((normSize - dw) / 2);
+          const dy = normSize - pad - dh;
+          rCtx.drawImage(probe, box.x0, box.y0, box.w, box.h, dx, dy, dw, dh);
+        });
+
+        return { rowIndex: rIdx, canvas: rowCanvas, frames: boxes.length };
+      });
+
+      slicedRows = nextRows;
+      applyRowMappingToCache();
+      return true;
+    } catch (_) {
+      return false;
     }
-    if (state.mode === 'quiz') {
-      if (Date.now() < state.cooldownUntil) return;
-      if (state.quizWaitingNext) {
-        if (chord.id === state.quizTargetId) piano.playChord(chord.midi, 0.72, 2.4);
+  }
+
+  function loadSpriteSheetFromUrl(url) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      if (url.startsWith('http')) img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(sliceSpriteSheetImage(img));
+      img.onerror = () => resolve(false);
+      img.src = url;
+    });
+  }
+
+  async function loadCatnDogFromEntries(entries) {
+    const catOnly = entries.filter(e => {
+      const p = e.relPath.toLowerCase();
+      if (p.includes('__macosx') || p.includes('/dog/') || p.startsWith('dog/')) return false;
+      return p.endsWith('.png') && (p.includes('/cat/') || /^(idle|walk|run|jump|fall|hurt|slide|dead)\s*\(\d+\)\.png$/i.test(e.name));
+    });
+    if (catOnly.length === 0) return false;
+
+    const groups = {};
+    catOnly.forEach(item => {
+      const m = item.name.match(/^(Idle|Walk|Run|Jump|Fall|Hurt|Slide|Dead)\s*\((\d+)\)\.png$/i);
+      if (!m) return;
+      const prefix = m[1].toLowerCase();
+      const num = parseInt(m[2], 10);
+      if (!groups[prefix]) groups[prefix] = [];
+      groups[prefix].push({ num, item });
+    });
+
+    const prefixToKey = { idle: 'idle', walk: 'walk', run: 'run', jump: 'meow', fall: 'stretch', hurt: 'hurt' };
+    const matchedPrefixes = Object.keys(prefixToKey).filter(p => groups[p] && groups[p].length > 0);
+    if (matchedPrefixes.length === 0) return false;
+
+    const nextCache = {};
+    let loadedFrames = 0;
+
+    for (const prefix of matchedPrefixes) {
+      const actionKey = prefixToKey[prefix];
+      const list = groups[prefix].sort((a, b) => a.num - b.num);
+      const urls = await Promise.all(list.map(x => x.item.getUrl()));
+      const imgs = (await Promise.all(urls.map(u => loadImageFromUrl(u)))).filter(Boolean);
+      urls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });
+
+      if (imgs.length > 0) {
+        const strip = buildHDStripFromImages(imgs);
+        if (strip) {
+          nextCache[actionKey] = strip;
+          loadedFrames += strip.frames;
+        }
+      }
+    }
+
+    if (!nextCache.idle && !nextCache.walk) return false;
+
+    spritePackType = 'hd-seq';
+    slicedRows = [];
+    animListImgUrl = null;
+    spriteCache = nextCache;
+    recoloredSpriteCache = {};
+    spritePackAvailable = true;
+
+    const meadowEl = document.getElementById('catMeadow');
+    if (meadowEl) meadowEl.classList.remove('pixel-mode');
+    renderSpriteRowConfig();
+
+    cats.forEach(c => {
+      c.lastSpriteKey = '';
+      c.spriteFrame = 0;
+      c.el.classList.add('use-sprite');
+      refreshCatVisual(c);
+    });
+
+    setSpriteStatus(`✅ 已载入高清卡通猫咪素材！共 ${Object.keys(nextCache).length} 组动作（${loadedFrames} 帧，已忽略小狗并按江口14色上色）`, true);
+    return true;
+  }
+
+  async function handleSpriteFileImport(fileList) {
+    if (!fileList || fileList.length === 0) return;
+    setSpriteStatus('⏳ 正在解压并载入高清猫咪动画（忽略小狗素材）...', true);
+
+    try {
+      const files = Array.from(fileList);
+      const zipFile = files.find(f => f.name.toLowerCase().endsWith('.zip'));
+
+      if (zipFile) {
+        if (typeof window.JSZip === 'undefined') {
+          setSpriteStatus('⚠️ 解压组件未加载，请刷新后重试', false);
+          return;
+        }
+        const zip = await window.JSZip.loadAsync(zipFile);
+        const pngEntries = [];
+        zip.forEach((relPath, entry) => {
+          if (!entry.dir && relPath.toLowerCase().endsWith('.png') && !relPath.includes('__MACOSX')) {
+            const name = relPath.split('/').pop();
+            pngEntries.push({
+              relPath,
+              name,
+              entry,
+              getUrl: async () => URL.createObjectURL(await entry.async('blob'))
+            });
+          }
+        });
+
+        const loadedCatnDog = await loadCatnDogFromEntries(pngEntries);
+        if (loadedCatnDog) return;
+
+        const listEntry = pngEntries.find(e => /animation\s*list/i.test(e.relPath));
+        if (listEntry) animListImgUrl = await listEntry.getUrl();
+
+        const sheetEntry =
+          pngEntries.find(e => /sprite\s*sheet/i.test(e.relPath)) ||
+          pngEntries.find(e => !/animation\s*list/i.test(e.relPath));
+
+        if (sheetEntry) {
+          const sheetUrl = await sheetEntry.getUrl();
+          const ok = await loadSpriteSheetFromUrl(sheetUrl);
+          if (ok) {
+            setSpriteStatus(`✅ 已导入精灵表素材！共解析 ${slicedRows.length} 组动作动画`, true);
+            return;
+          }
+        }
+        setSpriteStatus('⚠️ 未在压缩包中找到可识别的猫咪 PNG 素材', false);
         return;
       }
-      if (!state.quizPlayed) { playCurrentQuestion(); return; }
-      const target = EGUCHI_14.find(x => x.id === state.quizTargetId);
-      if (!target) return;
 
-      if (chord.id === target.id) {
-        state.quizWaitingNext = true;
-        const milestoneMsg = awardStarWithCelebration();
-        clearTimers();
-        if (!milestoneMsg) triggerHaptic([30, 40, 45]);
-        applyTheme('correct', false, target.bg, { x: e.clientX, y: e.clientY });
-        cat.mood = 'cheer'; cat.viewAngle = 'front'; cat.behavior = 'idle'; cat.moodTimer = 2.0;
-        refreshCatVisual(cat); updateCatHighlights(); syncBottomBar();
-        setFeedback(milestoneMsg || `${t('correct')} ${target.chord} (${target.notesLabel})`, '#15803D');
-        // 先播放一遍较慢、清晰的上行分解和弦，再停顿播放整和弦
-        const sortedMidi = [...target.midi].sort((a, b) => a - b);
-        const arpStep = 260;
-        sortedMidi.forEach((m, i) => {
-          state.timers.push(setTimeout(() => piano.playNote(m, 0, 0.78, 1.8), 180 + i * arpStep));
-        });
-        const chordDelay = 180 + sortedMidi.length * arpStep + 360;
-        state.timers.push(setTimeout(() => piano.playChord(target.midi, 0.76, 2.2), chordDelay));
-        state.timers.push(setTimeout(() => { if (state.quizWaitingNext && state.mode === 'quiz') prepareQuestion(true); }, milestoneMsg ? chordDelay + 1400 : chordDelay + 1100));
-      } else {
-        state.stars = Math.max(0, state.stars - 2);
-        renderMedals();
-        state.cooldownUntil = Date.now() + 1500;
-        piano.playWrong();
-        applyTheme('wrong', false);
-        cat.mood = 'sad'; cat.viewAngle = 'side'; cat.behavior = 'run';
-        cat.facing = Math.random() < 0.5 ? -1 : 1; cat.vx = cat.facing * 240; cat.vy = (Math.random() - 0.5) * 90;
-        cat.behaviorTimer = 2.2; cat.moodTimer = 2.2;
-        spawnDustPuff(cat.x, cat.y + 8);
-        setTimeout(() => spawnDustPuff(cat.x, cat.y + 8), 140);
-        refreshCatVisual(cat);
-        setFeedback(t('wrong'), '#FFFFFF');
-        state.timers.push(setTimeout(() => { if (!state.quizWaitingNext) piano.playChord(target.midi, 0.72, 2.4); }, 550));
-        state.timers.push(setTimeout(() => { if (!state.quizWaitingNext) applyTheme(null, true); }, 1800));
+      const pngFiles = files.filter(f => f.name.toLowerCase().endsWith('.png'));
+      const seqEntries = pngFiles.map(f => ({
+        relPath: f.webkitRelativePath || f.name,
+        name: f.name,
+        getUrl: async () => URL.createObjectURL(f)
+      }));
+      const loadedSeq = await loadCatnDogFromEntries(seqEntries);
+      if (loadedSeq) return;
+
+      const sheetFile = pngFiles.find(f => !/animation\s*list/i.test(f.name));
+      if (sheetFile) {
+        const ok = await loadSpriteSheetFromUrl(URL.createObjectURL(sheetFile));
+        if (ok) {
+          setSpriteStatus(`✅ 已导入精灵表素材！共解析 ${slicedRows.length} 组动作动画`, true);
+          return;
+        }
       }
+      setSpriteStatus('⚠️ 未找到有效的猫咪 PNG 素材', false);
+    } catch (_) {
+      setSpriteStatus('⚠️ 素材解析失败，请确认选择的是有效的压缩包或猫咪 PNG', false);
     }
   }
 
@@ -1392,52 +2116,679 @@
     });
   }
 
+  /* ==================== 7. 高清极简纯色矢量猫咪 SVG 与水彩反馈 ==================== */
+  function buildFullCatCharacterSVG(chord, mood, viewAngle) {
+    const fur = chord.bg;
+    const isDark = chord.id === 'Am' || chord.id === 'A';
+    const outline = isDark ? '#111619' : '#2E2620';
+    const eyeCol = isDark ? '#FFF59D' : '#261F1A';
+    const eyeGlint = isDark ? '#261F1A' : '#FFFFFF';
+    const lineCol = isDark ? 'rgba(255, 255, 255, 0.72)' : '#2E2620';
+    const farLegShade = isDark ? 'rgba(0, 0, 0, 0.24)' : 'rgba(0, 0, 0, 0.14)';
+
+    // 侧面：极简纯色四足卡通猫（与正面等比例大圆头 + 独立髋/肩关节防脱腿）
+    if (viewAngle === 'side') {
+      const sideEars = mood === 'sad'
+        ? `<path d="M86 45 L66 40 L84 57 Z" fill="${fur}" stroke="${outline}" stroke-width="3.2" stroke-linejoin="round"/>
+           <path d="M99 42 L80 35 L96 51 Z" fill="${fur}" stroke="${outline}" stroke-width="3.2" stroke-linejoin="round"/>`
+        : `<path d="M82 44 L85 21 L101 36 Z" fill="${fur}" stroke="${outline}" stroke-width="3.2" stroke-linejoin="round"/>
+           <path d="M99 41 L109 21 L119 42 Z" fill="${fur}" stroke="${outline}" stroke-width="3.2" stroke-linejoin="round"/>`;
+
+      const sideFace = mood === 'sad'
+        ? `<path d="M107 59 Q113 55 119 59" fill="none" stroke="${eyeCol}" stroke-width="3.2" stroke-linecap="round"/>
+           <path d="M113 64 C113 68 116 71 113 74 C110 71 113 68 113 64 Z" fill="#64B5F6"/>`
+        : `<circle cx="113" cy="58" r="4.8" fill="${eyeCol}"/>
+           <circle cx="114.6" cy="56.2" r="1.7" fill="${eyeGlint}"/>`;
+
+      return `
+        <svg class="cat-svg" viewBox="0 0 160 160" aria-hidden="true">
+          <g class="cat-flip-group">
+            <g class="cat-body-group">
+              <g class="cat-tail" style="transform-origin:39px 90px;">
+                <path d="M39 94 C21 91 13 74 20 57 C24 48 34 51 31 60 C28 71 33 81 44 85 Z"
+                      fill="${fur}" stroke="${outline}" stroke-width="3.2" stroke-linejoin="round"/>
+              </g>
+              <g class="cat-leg-bl-far">
+                <rect x="41" y="98" width="12" height="36" rx="6" fill="${fur}" stroke="${outline}" stroke-width="3"/>
+                <rect x="41" y="98" width="12" height="36" rx="6" fill="${farLegShade}"/>
+              </g>
+              <g class="cat-leg-fl-far">
+                <rect x="74" y="98" width="12" height="36" rx="6" fill="${fur}" stroke="${outline}" stroke-width="3"/>
+                <rect x="74" y="98" width="12" height="36" rx="6" fill="${farLegShade}"/>
+              </g>
+              <rect x="34" y="76" width="66" height="40" rx="20" fill="${fur}" stroke="${outline}" stroke-width="3.4"/>
+              <g class="cat-leg-bl-near">
+                <path d="M50 102 L63 102 L63 127.5 A6.5 6.5 0 0 1 50 127.5 Z" fill="${fur}"/>
+                <path d="M50 110 L50 127.5 A6.5 6.5 0 0 0 63 127.5 L63 110" fill="none" stroke="${outline}" stroke-width="3.2" stroke-linecap="round"/>
+              </g>
+              <g class="cat-leg-fl-near">
+                <path d="M83 102 L96 102 L96 127.5 A6.5 6.5 0 0 1 83 127.5 Z" fill="${fur}"/>
+                <path d="M83 110 L83 127.5 A6.5 6.5 0 0 0 96 127.5 L96 110" fill="none" stroke="${outline}" stroke-width="3.2" stroke-linecap="round"/>
+              </g>
+              <g class="cat-head-group">
+                ${sideEars}
+                <ellipse cx="101" cy="59" rx="30" ry="26" fill="${fur}" stroke="${outline}" stroke-width="3.4"/>
+                ${sideFace}
+                <circle cx="129.5" cy="63" r="2.3" fill="${lineCol}"/>
+                <path d="M119 66 L134 64 M119 70 L133 72" stroke="${lineCol}" stroke-width="1.9" stroke-linecap="round" opacity="0.7"/>
+              </g>
+            </g>
+          </g>
+        </svg>
+      `;
+    }
+
+    // 正面：极简纯色卡通坐姿猫
+    const isScruff = mood === 'scruff';
+    const isCheer = mood === 'cheer';
+
+    const frontEars = mood === 'sad'
+      ? `<path d="M46 52 L28 45 L46 66 Z" fill="${fur}" stroke="${outline}" stroke-width="3.4" stroke-linejoin="round"/>
+         <path d="M114 52 L132 45 L114 66 Z" fill="${fur}" stroke="${outline}" stroke-width="3.4" stroke-linejoin="round"/>`
+      : `<path d="M47 52 L48 22 L71 39 Z" fill="${fur}" stroke="${outline}" stroke-width="3.4" stroke-linejoin="round"/>
+         <path d="M113 52 L112 22 L89 39 Z" fill="${fur}" stroke="${outline}" stroke-width="3.4" stroke-linejoin="round"/>`;
+
+    let face = `
+      <circle cx="64" cy="61" r="4.8" fill="${eyeCol}"/>
+      <circle cx="65.6" cy="59.2" r="1.7" fill="${eyeGlint}"/>
+      <circle cx="96" cy="61" r="4.8" fill="${eyeCol}"/>
+      <circle cx="97.6" cy="59.2" r="1.7" fill="${eyeGlint}"/>
+      <circle cx="80" cy="66.5" r="2.2" fill="${lineCol}"/>
+      <path d="M74 70.5 Q77 74 80 70 Q83 74 86 70.5" fill="none" stroke="${lineCol}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    `;
+    if (isCheer) {
+      face = `
+        <path d="M57 62 Q64 53 71 62" fill="none" stroke="${eyeCol}" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M89 62 Q96 53 103 62" fill="none" stroke="${eyeCol}" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M74 68 Q80 76 86 68" fill="none" stroke="${lineCol}" stroke-width="2.6" stroke-linecap="round"/>
+      `;
+    } else if (isScruff) {
+      face = `
+        <circle cx="64" cy="60" r="5.4" fill="${eyeCol}"/><circle cx="65.8" cy="58.2" r="1.9" fill="${eyeGlint}"/>
+        <circle cx="96" cy="60" r="5.4" fill="${eyeCol}"/><circle cx="97.8" cy="58.2" r="1.9" fill="${eyeGlint}"/>
+        <circle cx="80" cy="70" r="3.4" fill="none" stroke="${lineCol}" stroke-width="2.4"/>
+      `;
+    } else if (mood === 'sad') {
+      face = `
+        <path d="M57 62 Q64 58 71 62" fill="none" stroke="${eyeCol}" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M89 62 Q96 58 103 62" fill="none" stroke="${eyeCol}" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M63 66 C63 70 66 73 63 76 C60 73 63 70 63 66 Z" fill="#64B5F6"/>
+        <path d="M97 66 C97 70 100 73 97 76 C94 73 97 70 97 66 Z" fill="#64B5F6"/>
+        <path d="M74 73 Q80 69 86 73" fill="none" stroke="${lineCol}" stroke-width="2.2" stroke-linecap="round"/>
+      `;
+    }
+
+    const bodyShape = isScruff
+      ? `<rect x="57" y="80" width="46" height="46" rx="22" fill="${fur}" stroke="${outline}" stroke-width="3.4"/>
+         <rect x="48" y="92" width="12" height="22" rx="6" transform="rotate(18 54 100)" fill="${fur}" stroke="${outline}" stroke-width="3"/>
+         <rect x="100" y="92" width="12" height="22" rx="6" transform="rotate(-18 106 100)" fill="${fur}" stroke="${outline}" stroke-width="3"/>
+         <rect x="64" y="118" width="12" height="22" rx="6" fill="${fur}" stroke="${outline}" stroke-width="3"/>
+         <rect x="84" y="118" width="12" height="22" rx="6" fill="${fur}" stroke="${outline}" stroke-width="3"/>`
+      : isCheer
+        ? `<path d="M50 96 C48 122 54 134 80 134 C106 134 112 122 110 96 C108 82 96 76 80 76 C64 76 52 82 50 96 Z"
+                 fill="${fur}" stroke="${outline}" stroke-width="3.4" stroke-linejoin="round"/>
+           <rect x="38" y="76" width="13" height="24" rx="6.5" transform="rotate(-38 44 88)" fill="${fur}" stroke="${outline}" stroke-width="3.1"/>
+           <rect x="109" y="76" width="13" height="24" rx="6.5" transform="rotate(38 116 88)" fill="${fur}" stroke="${outline}" stroke-width="3.1"/>
+           <ellipse cx="64" cy="133" rx="9" ry="6" fill="${fur}" stroke="${outline}" stroke-width="3"/>
+           <ellipse cx="96" cy="133" rx="9" ry="6" fill="${fur}" stroke="${outline}" stroke-width="3"/>`
+        : `<path d="M48 98 C46 123 53 134 80 134 C107 134 114 123 112 98 C110 83 97 76 80 76 C63 76 50 83 48 98 Z"
+                 fill="${fur}" stroke="${outline}" stroke-width="3.4" stroke-linejoin="round"/>
+           <path d="M66 133 L66 112 M74 133 L74 115 M86 133 L86 115 M94 133 L94 112"
+                 stroke="${outline}" stroke-width="2.6" stroke-linecap="round" opacity="0.72"/>`;
+
+    return `
+      <svg class="cat-svg" viewBox="0 0 160 160" aria-hidden="true">
+        <g class="cat-flip-group">
+          <g class="cat-body-group">
+            <g class="cat-tail-front">
+              <path d="M104 122 C126 121 138 105 133 88 C130 80 120 83 122 91 C124 102 117 111 102 113 Z"
+                    fill="${fur}" stroke="${outline}" stroke-width="3.2" stroke-linejoin="round"/>
+            </g>
+            ${bodyShape}
+            <g class="cat-head-group">
+              ${frontEars}
+              <ellipse cx="80" cy="61" rx="36" ry="27" fill="${fur}" stroke="${outline}" stroke-width="3.4"/>
+              ${face}
+              <path d="M47 63 L36 61 M47 68 L37 70 M113 63 L124 61 M113 68 L123 70"
+                    stroke="${lineCol}" stroke-width="1.9" stroke-linecap="round" opacity="0.65"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+    `;
+  }
+
+  function refreshCatVisual(cat) {
+    if (!cat || !cat.el) return;
+    cat.el.classList.toggle('facing-left', cat.facing < 0);
+    cat.el.classList.toggle('mood-cheer', cat.mood === 'cheer');
+    cat.el.classList.toggle('mood-scruff', cat.mood === 'scruff');
+
+    if (spritePackAvailable) {
+      let animKey = 'idle';
+      if (cat.dragging || cat.mood === 'scruff') animKey = spriteCache.stretch ? 'stretch' : 'idle';
+      else if (cat.mood === 'cheer') animKey = spriteCache.meow ? 'meow' : 'idle';
+      else if (cat.behavior === 'run' || cat.mood === 'sad') animKey = spriteCache.run ? 'run' : (spriteCache.walk ? 'walk' : 'idle');
+      else if (cat.behavior === 'walk') animKey = spriteCache.walk ? 'walk' : 'idle';
+
+      const meta = spriteCache[animKey] || spriteCache.idle;
+      const layer = cat.el.querySelector('.cat-sprite-layer');
+      if (layer && meta) {
+        const frameWidth = SPRITE_DISPLAY_SIZE;
+        if (cat.lastSpriteKey !== animKey) {
+          cat.lastSpriteKey = animKey;
+          cat.spriteFrame = 0;
+          cat.spriteTimer = 0;
+          const exactUrl = getRecoloredSpriteUrl(animKey, cat.chord);
+          if (exactUrl) {
+            layer.style.backgroundImage = `url("${exactUrl}")`;
+            layer.style.filter = 'none';
+          }
+          layer.style.backgroundSize = `${meta.frames * frameWidth}px ${frameWidth}px`;
+        }
+        layer.style.backgroundPosition = `-${(cat.spriteFrame || 0) * frameWidth}px 0`;
+      }
+      cat.el.classList.add('use-sprite');
+    } else {
+      cat.el.classList.remove('use-sprite');
+      const renderKey = `${cat.mood}-${cat.viewAngle}`;
+      if (cat.lastRenderKey !== renderKey) {
+        cat.lastRenderKey = renderKey;
+        const wrap = cat.el.querySelector('.cat-svg-wrap');
+        if (wrap) wrap.innerHTML = buildFullCatCharacterSVG(cat.chord, cat.mood, cat.viewAngle);
+      }
+    }
+  }
+
+  function spawnDust(x, y) {
+    const meadow = document.getElementById('catMeadow');
+    if (!meadow) return;
+    const puff = document.createElement('div');
+    puff.className = 'dust-puff';
+    puff.style.left = `${x}px`;
+    puff.style.top = `${y}px`;
+    meadow.appendChild(puff);
+    setTimeout(() => puff.remove(), 560);
+  }
+
+  function applyTheme(type, smoothFade = false, hexColor = null, origin = null) {
+    const body = document.getElementById('appBody');
+    const bloom = document.getElementById('watercolorBloomLayer');
+    if (!body || !bloom) return;
+
+    body.classList.toggle('fading-out-theme', !!smoothFade);
+
+    if (!type) {
+      body.style.backgroundColor = '';
+      bloom.classList.remove('watercolor-bloom-active');
+      bloom.classList.add('watercolor-bloom-fadeout');
+      return;
+    }
+
+    if (type === 'wrong') {
+      body.style.backgroundColor = '#F9ECEA';
+      bloom.classList.remove('watercolor-bloom-active');
+      bloom.classList.add('watercolor-bloom-fadeout');
+      return;
+    }
+
+    if (type === 'correct' && hexColor) {
+      const rgb = hexToRgb(hexColor);
+      const ox = origin && typeof origin.x === 'number' ? origin.x : window.innerWidth / 2;
+      const oy = origin && typeof origin.y === 'number' ? origin.y : window.innerHeight / 2;
+      const size = Math.max(window.innerWidth, window.innerHeight) * 2.4;
+
+      bloom.classList.remove('watercolor-bloom-active', 'watercolor-bloom-fadeout');
+      bloom.style.left = `${ox}px`;
+      bloom.style.top = `${oy}px`;
+      bloom.style.width = `${size}px`;
+      bloom.style.height = `${size}px`;
+      bloom.style.background = `radial-gradient(circle, rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.28) 0%, rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.14) 55%, rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0) 78%)`;
+      void bloom.offsetWidth;
+      bloom.classList.add('watercolor-bloom-active');
+      body.style.backgroundColor = `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.12)`;
+    }
+  }
+
+  /* ==================== 8. 和弦分解面板、居中集合阵型与草地猫咪交互 ==================== */
+  function renderDecompStrip() {
+    const strip = document.getElementById('decompStrip');
+    if (!strip) return;
+    if (state.mode !== 'decomp') {
+      strip.style.display = 'none';
+      strip.innerHTML = '';
+      return;
+    }
+
+    const active = getActiveChords();
+    let sel = active.find(c => c.id === state.decompSelectedId);
+    if (!sel) {
+      sel = active[0];
+      state.decompSelectedId = sel.id;
+    }
+
+    strip.style.display = 'flex';
+    strip.innerHTML = `
+      <div class="decomp-controls-row">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="width:14px;height:14px;border-radius:50%;background:${sel.bg};border:1px solid rgba(0,0,0,0.18);display:inline-block;"></span>
+          <strong style="font-size:13px;">${sel.chord} · ${sel.colorName}</strong>
+          <span style="font-size:11.5px;color:var(--text-sub);">${sel.notesLabel}</span>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button id="decompWholeBtn" type="button" class="mini-btn active">${t('wholeChord')}</button>
+          <button id="decompArpBtn" type="button" class="mini-btn">${t('arpeggio')}</button>
+        </div>
+      </div>
+      <div id="decompKeysRow" class="decomp-keys-row"></div>
+    `;
+
+    const keysRow = document.getElementById('decompKeysRow');
+    sel.pills.forEach((pill, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = `decomp-pill-${idx}`;
+      btn.className = 'decomp-big-key';
+      btn.style.backgroundColor = sel.bg;
+      btn.style.color = sel.fg;
+      btn.innerHTML = `<span style="font-size:18px;font-weight:900;">${pill.s}</span><span style="font-size:11px;opacity:0.86;">${pill.p}</span>`;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        piano.playNote(pill.m, 0, 0.78, 2.2);
+        btn.classList.add('lit');
+        setTimeout(() => btn.classList.remove('lit'), 320);
+      });
+      keysRow.appendChild(btn);
+    });
+
+    document.getElementById('decompWholeBtn').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      piano.playChord(sel.midi, 0.75, 2.4);
+    });
+
+    document.getElementById('decompArpBtn').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      clearTimers();
+      sel.pills.forEach((pill, idx) => {
+        state.timers.push(setTimeout(() => {
+          piano.playNote(pill.m, 0, 0.78, 2.0);
+          const k = document.getElementById(`decomp-pill-${idx}`);
+          if (k) {
+            k.classList.add('lit');
+            setTimeout(() => k.classList.remove('lit'), 320);
+          }
+        }, idx * 320));
+      });
+    });
+  }
+
+  function computeCenteredCatPositions(count, w, h) {
+    const cols = count <= 1 ? 1
+      : count === 2 ? 2
+      : count === 3 ? (w >= 300 ? 3 : 2)
+      : count <= 6 ? 3
+      : count <= 12 ? 4
+      : 5;
+    const rows = Math.max(1, Math.ceil(count / cols));
+    const gapX = cols > 1 ? Math.min(104, Math.max(68, (w - 108) / (cols - 1))) : 0;
+    const gapY = rows > 1 ? Math.min(96, Math.max(68, (h - 136) / (rows - 1))) : 0;
+    const centerX = w / 2;
+    const centerY = h / 2 + 16;
+
+    const positions = [];
+    for (let idx = 0; idx < count; idx++) {
+      const row = Math.floor(idx / cols);
+      const col = idx % cols;
+      const itemsInRow = Math.min(cols, count - row * cols);
+      const x = centerX + (col - (itemsInRow - 1) / 2) * gapX;
+      const y = centerY + (row - (rows - 1) / 2) * gapY;
+      positions.push({
+        x: Math.max(54, Math.min(w - 54, x)),
+        y: Math.max(76, Math.min(h - 26, y))
+      });
+    }
+    return positions;
+  }
+
+  function gatherCatsToCenter() {
+    if (state.settingsOpen) {
+      state.settingsOpen = false;
+      document.getElementById('settingsDrawer').classList.remove('open');
+      document.getElementById('settingsGearBtn').classList.remove('open');
+    }
+    requestAnimationFrame(() => {
+      const meadow = document.getElementById('catMeadow');
+      if (!meadow) return;
+      if (cats.length !== getActiveChords().length) {
+        spawnCatsInMeadow();
+        return;
+      }
+      const rect = meadow.getBoundingClientRect();
+      const w = Math.max(280, rect.width || window.innerWidth - 20);
+      const h = Math.max(240, rect.height || window.innerHeight * 0.55);
+      const positions = computeCenteredCatPositions(cats.length, w, h);
+
+      cats.forEach((cat, idx) => {
+        cat.x = positions[idx].x;
+        cat.y = positions[idx].y;
+        cat.vx = 0;
+        cat.vy = 0;
+        cat.dragging = false;
+        cat.mood = 'normal';
+        cat.moodTimer = 0;
+        cat.behavior = 'idle';
+        cat.viewAngle = 'front';
+        cat.behaviorTimer = 1.6 + Math.random() * 1.4;
+        cat.el.classList.remove('is-dragging');
+        refreshCatVisual(cat);
+      });
+    });
+  }
+
+  function spawnCatsInMeadow() {
+    const meadow = document.getElementById('catMeadow');
+    if (!meadow) return;
+    meadow.innerHTML = '';
+    cats = [];
+
+    const active = getActiveChords();
+    const rect = meadow.getBoundingClientRect();
+    const w = Math.max(280, rect.width || window.innerWidth - 20);
+    const h = Math.max(240, rect.height || window.innerHeight * 0.55);
+    const positions = computeCenteredCatPositions(active.length, w, h);
+
+    active.forEach((chord, idx) => {
+      const startX = positions[idx].x;
+      const startY = positions[idx].y;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cat-entity';
+      btn.setAttribute('aria-label', `${chord.chord} ${chord.colorName}`);
+      btn.innerHTML = `
+        <div class="cat-sprite-layer"></div>
+        <div class="cat-svg-wrap"></div>
+      `;
+      meadow.appendChild(btn);
+
+      const cat = {
+        id: chord.id,
+        chord,
+        el: btn,
+        x: startX,
+        y: startY,
+        vx: 0,
+        vy: 0,
+        facing: Math.random() > 0.5 ? 1 : -1,
+        viewAngle: 'front',
+        mood: 'normal',
+        moodTimer: 0,
+        behavior: 'idle',
+        behaviorTimer: 0.6 + Math.random() * 1.6,
+        dragging: false,
+        lastRenderKey: '',
+        lastSpriteKey: '',
+        spriteFrame: 0,
+        spriteTimer: 0
+      };
+
+      let downX = 0, downY = 0, moved = false;
+
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        downX = e.clientX;
+        downY = e.clientY;
+        moved = false;
+        cat.dragging = true;
+        cat.el.classList.add('is-dragging');
+        try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      btn.addEventListener('pointermove', (e) => {
+        if (!cat.dragging) return;
+        const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+        if (dist > 8) {
+          moved = true;
+          cat.mood = 'scruff';
+          cat.viewAngle = 'front';
+          const mr = meadow.getBoundingClientRect();
+          cat.x = Math.max(52, Math.min(mr.width - 52, e.clientX - mr.left));
+          cat.y = Math.max(76, Math.min(mr.height - 26, e.clientY - mr.top));
+        }
+      });
+
+      const finishDrag = (e) => {
+        if (!cat.dragging) return;
+        cat.dragging = false;
+        cat.el.classList.remove('is-dragging');
+        if (moved) {
+          cat.mood = 'normal';
+          cat.behavior = 'idle';
+          cat.vx = 0; cat.vy = 0;
+          cat.behaviorTimer = 1.0;
+          refreshCatVisual(cat);
+        } else {
+          handleCatTap(cat, e.clientX, e.clientY);
+        }
+      };
+
+      btn.addEventListener('pointerup', finishDrag);
+      btn.addEventListener('pointercancel', finishDrag);
+
+      cats.push(cat);
+      refreshCatVisual(cat);
+    });
+
+    updateCatHighlights();
+  }
+
+  function handleCatTap(cat, clientX, clientY) {
+    if (state.mode === 'free') {
+      piano.playChord(cat.chord.midi, 0.74, 2.4);
+      cat.mood = 'cheer';
+      cat.viewAngle = 'front';
+      cat.moodTimer = 1.0;
+      cat.vx = 0; cat.vy = 0; cat.behavior = 'idle';
+      refreshCatVisual(cat);
+      return;
+    }
+
+    if (state.mode === 'decomp') {
+      state.decompSelectedId = cat.id;
+      piano.playChord(cat.chord.midi, 0.74, 2.4);
+      cat.mood = 'cheer';
+      cat.viewAngle = 'front';
+      cat.moodTimer = 0.9;
+      cat.vx = 0; cat.vy = 0; cat.behavior = 'idle';
+      refreshCatVisual(cat);
+      updateCatHighlights();
+      renderDecompStrip();
+      return;
+    }
+
+    if (state.mode === 'quiz') {
+      if (state.quizWaitingNext) {
+        if (cat.id === state.quizTargetId) {
+          piano.playChord(cat.chord.midi, 0.74, 2.4);
+        }
+        return;
+      }
+      if (!state.quizPlayed) {
+        playCurrentQuestion();
+        return;
+      }
+      if (Date.now() < state.cooldownUntil) return;
+
+      const target = EGUCHI_14.find(c => c.id === state.quizTargetId);
+      if (!target) return;
+
+      if (cat.id === target.id) {
+        state.quizWaitingNext = true;
+        clearTimers();
+        const milestoneMsg = awardStarWithCelebration();
+        if (!milestoneMsg) triggerHaptic([30, 40, 45]);
+        applyTheme('correct', false, target.bg, { x: clientX, y: clientY });
+
+        cat.mood = 'cheer';
+        cat.viewAngle = 'front';
+        cat.behavior = 'idle';
+        cat.vx = 0; cat.vy = 0;
+        cat.moodTimer = 3.0;
+        refreshCatVisual(cat);
+        updateCatHighlights();
+        syncBottomBar();
+        setFeedback(milestoneMsg || `${t('correct')} ${target.chord} (${target.notesLabel})`, '#15803D');
+
+        const sortedMidi = [...target.midi].sort((a, b) => a - b);
+        sortedMidi.forEach((m, i) => {
+          state.timers.push(setTimeout(() => piano.playNote(m, 0, 0.78, 1.9), i * 260));
+        });
+        state.timers.push(setTimeout(() => {
+          piano.playChord(target.midi, 0.76, 2.4);
+        }, sortedMidi.length * 260 + 360));
+
+        state.timers.push(setTimeout(() => {
+          if (state.quizWaitingNext && state.mode === 'quiz') prepareQuestion(true);
+        }, milestoneMsg ? 3200 : 2500));
+      } else {
+        state.stars = Math.max(0, state.stars - 2);
+        renderMedals();
+        state.cooldownUntil = Date.now() + 1200;
+        piano.playWrong();
+        applyTheme('wrong', false);
+        setFeedback(t('wrong'), '#B91C1C');
+
+        cat.mood = 'sad';
+        cat.viewAngle = 'side';
+        cat.behavior = 'run';
+        cat.facing = Math.random() > 0.5 ? 1 : -1;
+        cat.vx = cat.facing * 240;
+        cat.vy = (Math.random() - 0.5) * 90;
+        cat.behaviorTimer = 2.2;
+        cat.moodTimer = 2.2;
+        spawnDust(cat.x, cat.y);
+        setTimeout(() => spawnDust(cat.x, cat.y), 160);
+        refreshCatVisual(cat);
+
+        state.timers.push(setTimeout(() => {
+          if (!state.quizWaitingNext && state.mode === 'quiz') {
+            piano.playChord(target.midi, 0.74, 2.4);
+          }
+        }, 550));
+        state.timers.push(setTimeout(() => {
+          if (!state.quizWaitingNext) applyTheme(null, true);
+        }, 1600));
+      }
+    }
+  }
+
   function animationLoop(now) {
     if (!lastFrameTime) lastFrameTime = now;
     const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
     lastFrameTime = now;
 
-    const meadow = document.getElementById('catMeadow');
-    if (meadow && meadow.style.display !== 'none' && cats.length > 0) {
-      const r = meadow.getBoundingClientRect();
-      const w = Math.max(260, r.width), h = Math.max(260, r.height);
-      cats.forEach(c => {
-        if (!c.dragging) {
-          if (c.moodTimer > 0) { c.moodTimer -= dt; if (c.moodTimer <= 0 && !state.quizWaitingNext) c.mood = 'normal'; }
-          c.behaviorTimer -= dt;
-          if (c.behaviorTimer <= 0) {
-            if (state.mode === 'quiz' && state.quizWaitingNext && c.id === state.quizTargetId) {
-              c.behavior = 'idle'; c.viewAngle = 'front'; c.behaviorTimer = 1.0;
-            } else if (Math.random() < 0.35) {
-              c.behavior = 'idle'; c.vx = 0; c.vy = 0; c.viewAngle = 'front'; c.behaviorTimer = 1.2 + Math.random() * 2;
-            } else {
-              const isRun = Math.random() > 0.85;
-              const spd = isRun ? 115 : 46;
-              const ang = Math.random() * Math.PI * 2;
-              c.behavior = isRun ? 'run' : 'walk';
-              c.vx = Math.cos(ang) * spd; c.vy = Math.sin(ang) * spd * 0.55;
-              c.facing = c.vx >= 0 ? 1 : -1; c.viewAngle = 'side'; c.behaviorTimer = 1.6 + Math.random() * 2.2;
+    try {
+      const meadow = document.getElementById('catMeadow');
+      if (meadow && meadow.style.display !== 'none' && cats.length > 0) {
+        const rect = meadow.getBoundingClientRect();
+        const w = Math.max(240, rect.width);
+        const h = Math.max(200, rect.height);
+
+        cats.forEach(c => {
+          if (c.moodTimer > 0) {
+            c.moodTimer -= dt;
+            if (c.moodTimer <= 0 && !c.dragging) {
+              c.mood = 'normal';
             }
           }
-          c.x += c.vx * dt; c.y += c.vy * dt;
-          if (c.x < 52) { c.x = 52; c.vx = Math.abs(c.vx); c.facing = 1; }
-          if (c.x > w - 52) { c.x = w - 52; c.vx = -Math.abs(c.vx); c.facing = -1; }
-          if (c.y < 76) { c.y = 76; c.vy = Math.abs(c.vy); }
-          if (c.y > h - 26) { c.y = h - 26; c.vy = -Math.abs(c.vy); }
+
+          if (!c.dragging) {
+            c.behaviorTimer -= dt;
+            if (c.behaviorTimer <= 0 && c.mood !== 'cheer' && c.mood !== 'sad') {
+              const roll = Math.random();
+              if (roll < 0.35) {
+                c.behavior = 'idle';
+                c.vx = 0; c.vy = 0;
+                c.viewAngle = 'front';
+                c.behaviorTimer = 1.4 + Math.random() * 2.0;
+              } else {
+                const isRun = roll > 0.85;
+                const spd = isRun ? 115 : 46;
+                const ang = Math.random() * Math.PI * 2;
+                c.behavior = isRun ? 'run' : 'walk';
+                c.vx = Math.cos(ang) * spd;
+                c.vy = Math.sin(ang) * spd * 0.55;
+                c.facing = c.vx >= 0 ? 1 : -1;
+                c.viewAngle = 'side';
+                c.behaviorTimer = 1.6 + Math.random() * 2.2;
+              }
+            }
+
+            c.x += c.vx * dt;
+            c.y += c.vy * dt;
+            if (c.x < 44) { c.x = 44; c.vx = Math.abs(c.vx); c.facing = 1; }
+            if (c.x > w - 44) { c.x = w - 44; c.vx = -Math.abs(c.vx); c.facing = -1; }
+            if (c.y < 64) { c.y = 64; c.vy = Math.abs(c.vy); }
+            if (c.y > h - 20) { c.y = h - 20; c.vy = -Math.abs(c.vy); }
+          }
+        });
+
+        const minDist = 64;
+        for (let i = 0; i < cats.length; i++) {
+          for (let j = i + 1; j < cats.length; j++) {
+            const a = cats[i], b = cats[j];
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < minDist) {
+              const nx = dist > 0.01 ? dx / dist : (Math.random() - 0.5 || 1);
+              const ny = dist > 0.01 ? dy / dist : (Math.random() - 0.5 || 1);
+              const overlap = minDist - dist;
+              if (a.dragging && !b.dragging) {
+                b.x += nx * overlap; b.y += ny * overlap;
+              } else if (b.dragging && !a.dragging) {
+                a.x -= nx * overlap; a.y -= ny * overlap;
+              } else if (!a.dragging && !b.dragging) {
+                a.x -= nx * overlap * 0.5; a.y -= ny * overlap * 0.5;
+                b.x += nx * overlap * 0.5; b.y += ny * overlap * 0.5;
+              }
+              a.x = Math.max(44, Math.min(w - 44, a.x));
+              a.y = Math.max(64, Math.min(h - 20, a.y));
+              b.x = Math.max(44, Math.min(w - 44, b.x));
+              b.y = Math.max(64, Math.min(h - 20, b.y));
+            }
+          }
         }
-        c.el.classList.toggle('state-walk', c.behavior === 'walk' && !c.dragging);
-        c.el.classList.toggle('state-run', c.behavior === 'run' && !c.dragging);
-        c.el.style.transform = `translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, 0)`;
-        if (c.dragging) {
-          c.el.style.zIndex = 900;
-        } else if (state.mode === 'quiz' && state.quizTargetId && c.id === state.quizTargetId) {
-          // 答题模式下正确答案猫咪始终置于最外层，避免被其他猫咪遮挡而点不到
-          c.el.style.zIndex = 800;
-        } else {
-          c.el.style.zIndex = Math.round(c.y);
-        }
-        refreshCatVisual(c);
-      });
+
+        cats.forEach(c => {
+          c.el.classList.toggle('state-idle', c.behavior === 'idle' && !c.dragging && c.mood === 'normal');
+          c.el.classList.toggle('state-walk', c.behavior === 'walk' && !c.dragging);
+          c.el.classList.toggle('state-run', c.behavior === 'run' && !c.dragging);
+          c.el.style.transform = `translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, 0)`;
+          if (c.dragging) {
+            c.el.style.zIndex = 900;
+          } else if (state.mode === 'quiz' && state.quizTargetId && c.id === state.quizTargetId) {
+            c.el.style.zIndex = 800;
+          } else {
+            c.el.style.zIndex = Math.round(c.y);
+          }
+          if (spritePackAvailable) {
+            const meta = spriteCache[c.lastSpriteKey || 'idle'] || spriteCache.idle;
+            if (meta && meta.frames > 1) {
+              c.spriteTimer += dt;
+              const fps = spritePackType === 'hd-seq'
+                ? (c.behavior === 'run' ? 15 : c.behavior === 'walk' ? 13 : c.mood === 'cheer' ? 13 : 10)
+                : (c.behavior === 'run' ? 12 : c.behavior === 'walk' ? 9 : 6);
+              if (c.spriteTimer >= 1 / fps) {
+                c.spriteTimer = 0;
+                c.spriteFrame = (c.spriteFrame + 1) % meta.frames;
+              }
+            }
+          }
+          refreshCatVisual(c);
+        });
+      }
+    } catch (err) {
+      console.error('Animation loop error:', err);
     }
     rafId = requestAnimationFrame(animationLoop);
   }
@@ -1569,7 +2920,6 @@
     const isFree = state.pianoSubMode === 'free' && state.mode !== 'poly';
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
-      // 自由模式真钢琴长按延音/松手止音；测试模式稳定固定自然衰减
       const v = piano.playNote(midi, 0, 0.78, isFree ? 5.5 : 2.3);
       btn.classList.add('lit');
       const onUp = () => {
@@ -1706,11 +3056,18 @@
     document.getElementById('stageLabel').textContent = t('stageFmt')(state.stage);
     document.getElementById('vibText').textContent = state.vibrationOn ? t('vibOn') : t('vibOff');
     document.getElementById('gatherText').textContent = t('gather');
+    const impTxt = document.getElementById('importSpriteText');
+    if (impTxt) impTxt.textContent = t('importSprite');
+    if (state.mode === 'decomp') renderDecompStrip();
     if (state.mode === 'single' || state.mode === 'octave' || state.mode === 'poly') renderPianoStage();
     syncBottomBar();
   }
 
   function switchMode(newMode) {
+    if (state.childLocked && newMode !== state.mode) {
+      nudgeLockButton();
+      return;
+    }
     clearTimers(); applyTheme(null, false);
     state.mode = newMode;
     ['free', 'quiz', 'decomp', 'single', 'octave', 'poly'].forEach(m => {
@@ -1733,21 +3090,29 @@
       document.getElementById(`tab-${m}`).addEventListener('click', () => switchMode(m));
     });
     document.getElementById('settingsGearBtn').addEventListener('click', () => {
+      if (state.childLocked) {
+        nudgeLockButton();
+        return;
+      }
       state.settingsOpen = !state.settingsOpen;
       document.getElementById('settingsDrawer').classList.toggle('open', state.settingsOpen);
       document.getElementById('settingsGearBtn').classList.toggle('open', state.settingsOpen);
     });
+    bindChildLock();
+    applyChildLockUI();
     ['zh', 'en', 'es'].forEach(l => {
       document.getElementById(`lang-${l}`).addEventListener('click', () => { state.lang = l; applyLanguage(); });
     });
     document.getElementById('stageMinusBtn').addEventListener('click', () => {
       state.stage = Math.max(1, state.stage - 1);
       applyLanguage(); spawnCatsInMeadow();
+      if (state.mode === 'decomp') renderDecompStrip();
       if (state.mode === 'quiz') prepareQuestion(false);
     });
     document.getElementById('stagePlusBtn').addEventListener('click', () => {
       state.stage = Math.min(14, state.stage + 1);
       applyLanguage(); spawnCatsInMeadow();
+      if (state.mode === 'decomp') renderDecompStrip();
       if (state.mode === 'quiz') prepareQuestion(false);
     });
     document.getElementById('vibToggleBtn').addEventListener('click', () => {
@@ -1755,7 +3120,38 @@
       document.getElementById('vibToggleBtn').classList.toggle('active', state.vibrationOn);
       applyLanguage();
     });
-    document.getElementById('resetCatsBtn').addEventListener('click', () => spawnCatsInMeadow());
+    document.getElementById('resetCatsBtn').addEventListener('click', () => gatherCatsToCenter());
+    const importBtn = document.getElementById('importSpriteBtn');
+    const fileInput = document.getElementById('spriteFileInput');
+    if (importBtn && fileInput) {
+      importBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        handleSpriteFileImport(e.target.files);
+        e.target.value = '';
+      });
+    }
+    const toggleAnimListBtn = document.getElementById('toggleAnimListBtn');
+    const animListWrap = document.getElementById('animListPreviewWrap');
+    if (toggleAnimListBtn && animListWrap) {
+      toggleAnimListBtn.addEventListener('click', () => {
+        const isOpen = animListWrap.style.display === 'block';
+        animListWrap.style.display = isOpen ? 'none' : 'block';
+        toggleAnimListBtn.textContent = isOpen ? '🖼️ 查看动作列表图' : '🖼️ 收起动作列表图';
+      });
+    }
+    const hdSmoothBtn = document.getElementById('hdSmoothBtn');
+    const hdSmoothText = document.getElementById('hdSmoothText');
+    const meadowEl = document.getElementById('catMeadow');
+    if (hdSmoothBtn && hdSmoothText) {
+      hdSmoothBtn.addEventListener('click', () => {
+        hdSmoothEnabled = !hdSmoothEnabled;
+        hdSmoothBtn.classList.toggle('active', hdSmoothEnabled);
+        hdSmoothText.textContent = hdSmoothEnabled ? '高清画质' : '原版像素';
+        if (meadowEl) meadowEl.classList.toggle('pixel-mode', !hdSmoothEnabled);
+        recoloredSpriteCache = {};
+        cats.forEach(c => { c.lastSpriteKey = ''; refreshCatVisual(c); });
+      });
+    }
     document.getElementById('playBtn').addEventListener('click', playCurrentQuestion);
     document.getElementById('nextBtn').addEventListener('click', () => { if (state.quizWaitingNext) prepareQuestion(true); });
 
